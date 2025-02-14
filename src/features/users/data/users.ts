@@ -19,10 +19,10 @@ export const users = Array.from({ length: 20 }, () => {
       'suspended',
     ]),
     role: faker.helpers.arrayElement([
-      'superadmin',
       'admin',
-      'cashier',
-      'manager',
+      'admin',
+      'viewer',
+      'editor',
     ]),
     createdAt: faker.date.past(),
     updatedAt: faker.date.recent(),

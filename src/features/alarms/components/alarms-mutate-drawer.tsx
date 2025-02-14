@@ -23,12 +23,12 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { SelectDropdown } from '@/components/select-dropdown'
-import { Task } from '../data/schema'
+import { Alarm } from '../data/schema'
 
 interface Props {
   open: boolean
   onOpenChange: (open: boolean) => void
-  currentRow?: Task
+  currentRow?: Alarm
 }
 
 const formSchema = z.object({
@@ -37,12 +37,12 @@ const formSchema = z.object({
   label: z.string().min(1, 'Please select a label.'),
   priority: z.string().min(1, 'Please choose a priority.'),
 })
-type TasksForm = z.infer<typeof formSchema>
+type AlarmsForm = z.infer<typeof formSchema>
 
-export function TasksMutateDrawer({ open, onOpenChange, currentRow }: Props) {
+export function AlarmsMutateDrawer({ open, onOpenChange, currentRow }: Props) {
   const isUpdate = !!currentRow
 
-  const form = useForm<TasksForm>({
+  const form = useForm<AlarmsForm>({
     resolver: zodResolver(formSchema),
     defaultValues: currentRow ?? {
       title: '',
@@ -52,7 +52,7 @@ export function TasksMutateDrawer({ open, onOpenChange, currentRow }: Props) {
     },
   })
 
-  const onSubmit = (data: TasksForm) => {
+  const onSubmit = (data: AlarmsForm) => {
     // do something with the form data
     onOpenChange(false)
     form.reset()
@@ -76,7 +76,7 @@ export function TasksMutateDrawer({ open, onOpenChange, currentRow }: Props) {
     >
       <SheetContent className='flex flex-col'>
         <SheetHeader className='text-left'>
-          <SheetTitle>{isUpdate ? 'Update' : 'Create'} Task</SheetTitle>
+          <SheetTitle>{isUpdate ? 'Update' : 'Create'} Alarm</SheetTitle>
           <SheetDescription>
             {isUpdate
               ? 'Update the task by providing necessary info.'
@@ -86,7 +86,7 @@ export function TasksMutateDrawer({ open, onOpenChange, currentRow }: Props) {
         </SheetHeader>
         <Form {...form}>
           <form
-            id='tasks-form'
+            id='alarms-form'
             onSubmit={form.handleSubmit(onSubmit)}
             className='flex-1 space-y-5'
           >
@@ -114,11 +114,11 @@ export function TasksMutateDrawer({ open, onOpenChange, currentRow }: Props) {
                     onValueChange={field.onChange}
                     placeholder='Select dropdown'
                     items={[
-                      { label: 'In Progress', value: 'in progress' },
-                      { label: 'Backlog', value: 'backlog' },
-                      { label: 'Todo', value: 'todo' },
-                      { label: 'Canceled', value: 'canceled' },
-                      { label: 'Done', value: 'done' },
+                      { label: 'New', value: 'todo' },
+                      // { label: 'Backlog', value: 'backlog' },
+                      { label: 'Acknowledged', value: 'in progress' },
+                      { label: 'Deleted', value: 'canceled' },
+                      { label: 'Cleared', value: 'done' },
                     ]}
                   />
                   <FormMessage />
@@ -139,23 +139,23 @@ export function TasksMutateDrawer({ open, onOpenChange, currentRow }: Props) {
                     >
                       <FormItem className='flex items-center space-x-3 space-y-0'>
                         <FormControl>
-                          <RadioGroupItem value='documentation' />
+                          <RadioGroupItem value='ac' />
                         </FormControl>
                         <FormLabel className='font-normal'>
-                          Documentation
+                          AC Unit
                         </FormLabel>
                       </FormItem>
                       <FormItem className='flex items-center space-x-3 space-y-0'>
                         <FormControl>
-                          <RadioGroupItem value='feature' />
+                          <RadioGroupItem value='fire_alarm' />
                         </FormControl>
-                        <FormLabel className='font-normal'>Feature</FormLabel>
+                        <FormLabel className='font-normal'>Fire Alarm</FormLabel>
                       </FormItem>
                       <FormItem className='flex items-center space-x-3 space-y-0'>
                         <FormControl>
-                          <RadioGroupItem value='bug' />
+                          <RadioGroupItem value='thermostat' />
                         </FormControl>
-                        <FormLabel className='font-normal'>Bug</FormLabel>
+                        <FormLabel className='font-normal'>Thermostat</FormLabel>
                       </FormItem>
                     </RadioGroup>
                   </FormControl>
@@ -205,7 +205,7 @@ export function TasksMutateDrawer({ open, onOpenChange, currentRow }: Props) {
           <SheetClose asChild>
             <Button variant='outline'>Close</Button>
           </SheetClose>
-          <Button form='tasks-form' type='submit'>
+          <Button form='alarms-form' type='submit'>
             Save changes
           </Button>
         </SheetFooter>

@@ -1,9 +1,9 @@
 import { IconDownload, IconPlus } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
-import { useTasks } from '../context/tasks-context'
+import { useAlarms } from '../context/alarms-context'
 
-export function TasksPrimaryButtons() {
-  const { setOpen } = useTasks()
+export function AlarmsPrimaryButtons() {
+  const { setOpen } = useAlarms()
   return (
     <div className='flex gap-2'>
       <Button

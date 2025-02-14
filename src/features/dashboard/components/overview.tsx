@@ -2,52 +2,52 @@ import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis } from 'recharts'
 
 const data = [
   {
-    name: 'Jan',
-    total: Math.floor(Math.random() * 5000) + 1000,
+    name: '00:00',
+    total: Math.floor(Math.random() * 50) + 50,
   },
   {
-    name: 'Feb',
-    total: Math.floor(Math.random() * 5000) + 1000,
+    name: '02:00',
+    total: Math.floor(Math.random() * 50) + 50,
   },
   {
-    name: 'Mar',
-    total: Math.floor(Math.random() * 5000) + 1000,
+    name: '04:00',
+    total: Math.floor(Math.random() * 50) + 50,
   },
   {
-    name: 'Apr',
-    total: Math.floor(Math.random() * 5000) + 1000,
+    name: '06:00',
+    total: Math.floor(Math.random() * 50) + 50,
   },
   {
-    name: 'May',
-    total: Math.floor(Math.random() * 5000) + 1000,
+    name: '08:00',
+    total: Math.floor(Math.random() * 50) + 50,
   },
   {
-    name: 'Jun',
-    total: Math.floor(Math.random() * 5000) + 1000,
+    name: '10:00',
+    total: Math.floor(Math.random() * 50) + 50,
   },
   {
-    name: 'Jul',
-    total: Math.floor(Math.random() * 5000) + 1000,
+    name: '12:00',
+    total: Math.floor(Math.random() * 50) + 50,
   },
   {
-    name: 'Aug',
-    total: Math.floor(Math.random() * 5000) + 1000,
+    name: '14:00',
+    total: Math.floor(Math.random() * 50) + 50,
   },
   {
-    name: 'Sep',
-    total: Math.floor(Math.random() * 5000) + 1000,
+    name: '16:00',
+    total: Math.floor(Math.random() * 50) + 50,
   },
   {
-    name: 'Oct',
-    total: Math.floor(Math.random() * 5000) + 1000,
+    name: '18:00',
+    total: Math.floor(Math.random() * 50) + 50,
   },
   {
-    name: 'Nov',
-    total: Math.floor(Math.random() * 5000) + 1000,
+    name: '20:00',
+    total: Math.floor(Math.random() * 50) + 50,
   },
   {
-    name: 'Dec',
-    total: Math.floor(Math.random() * 5000) + 1000,
+    name: '22:00',
+    total: Math.floor(Math.random() * 50) + 50,
   },
 ]
 
@@ -67,7 +67,7 @@ export function Overview() {
           fontSize={12}
           tickLine={false}
           axisLine={false}
-          tickFormatter={(value) => `$${value}`}
+          tickFormatter={(value) => `${value}%`}
         />
         <Bar
           dataKey='total'

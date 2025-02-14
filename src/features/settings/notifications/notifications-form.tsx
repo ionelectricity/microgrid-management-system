@@ -1,10 +1,10 @@
 import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link } from '@tanstack/react-router'
+// import { Link } from '@tanstack/react-router'
 import { toast } from '@/hooks/use-toast'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
+// import { Checkbox } from '@/components/ui/checkbox'
 import {
   Form,
   FormControl,
@@ -83,7 +83,7 @@ export function NotificationsForm() {
                       <RadioGroupItem value='mentions' />
                     </FormControl>
                     <FormLabel className='font-normal'>
-                      Direct messages and mentions
+                      Critical alarms
                     </FormLabel>
                   </FormItem>
                   <FormItem className='flex items-center space-x-3 space-y-0'>
@@ -99,7 +99,7 @@ export function NotificationsForm() {
           )}
         />
         <div className='relative'>
-          <h3 className='mb-4 text-lg font-medium'>Email Notifications</h3>
+          <h3 className='mb-4 text-lg font-medium'>Notification Channels</h3>
           <div className='space-y-4'>
             <FormField
               control={form.control}
@@ -108,7 +108,7 @@ export function NotificationsForm() {
                 <FormItem className='flex flex-row items-center justify-between rounded-lg border p-4'>
                   <div className='space-y-0.5'>
                     <FormLabel className='text-base'>
-                      Communication emails
+                      Email
                     </FormLabel>
                     <FormDescription>
                       Receive emails about your account activity.
@@ -130,10 +130,10 @@ export function NotificationsForm() {
                 <FormItem className='flex flex-row items-center justify-between rounded-lg border p-4'>
                   <div className='space-y-0.5'>
                     <FormLabel className='text-base'>
-                      Marketing emails
+                      SMS
                     </FormLabel>
                     <FormDescription>
-                      Receive emails about new products, features, and more.
+                      Receive messages with alarms and notifications.
                     </FormDescription>
                   </div>
                   <FormControl>
@@ -145,80 +145,80 @@ export function NotificationsForm() {
                 </FormItem>
               )}
             />
-            <FormField
-              control={form.control}
-              name='social_emails'
-              render={({ field }) => (
-                <FormItem className='flex flex-row items-center justify-between rounded-lg border p-4'>
-                  <div className='space-y-0.5'>
-                    <FormLabel className='text-base'>Social emails</FormLabel>
-                    <FormDescription>
-                      Receive emails for friend requests, follows, and more.
-                    </FormDescription>
-                  </div>
-                  <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name='security_emails'
-              render={({ field }) => (
-                <FormItem className='flex flex-row items-center justify-between rounded-lg border p-4'>
-                  <div className='space-y-0.5'>
-                    <FormLabel className='text-base'>Security emails</FormLabel>
-                    <FormDescription>
-                      Receive emails about your account activity and security.
-                    </FormDescription>
-                  </div>
-                  <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                      disabled
-                      aria-readonly
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
+            {/*<FormField*/}
+            {/*  control={form.control}*/}
+            {/*  name='social_emails'*/}
+            {/*  render={({ field }) => (*/}
+            {/*    <FormItem className='flex flex-row items-center justify-between rounded-lg border p-4'>*/}
+            {/*      <div className='space-y-0.5'>*/}
+            {/*        <FormLabel className='text-base'>Social emails</FormLabel>*/}
+            {/*        <FormDescription>*/}
+            {/*          Receive emails for friend requests, follows, and more.*/}
+            {/*        </FormDescription>*/}
+            {/*      </div>*/}
+            {/*      <FormControl>*/}
+            {/*        <Switch*/}
+            {/*          checked={field.value}*/}
+            {/*          onCheckedChange={field.onChange}*/}
+            {/*        />*/}
+            {/*      </FormControl>*/}
+            {/*    </FormItem>*/}
+            {/*  )}*/}
+            {/*/>*/}
+            {/*<FormField*/}
+            {/*  control={form.control}*/}
+            {/*  name='security_emails'*/}
+            {/*  render={({ field }) => (*/}
+            {/*    <FormItem className='flex flex-row items-center justify-between rounded-lg border p-4'>*/}
+            {/*      <div className='space-y-0.5'>*/}
+            {/*        <FormLabel className='text-base'>Security emails</FormLabel>*/}
+            {/*        <FormDescription>*/}
+            {/*          Receive emails about your account activity and security.*/}
+            {/*        </FormDescription>*/}
+            {/*      </div>*/}
+            {/*      <FormControl>*/}
+            {/*        <Switch*/}
+            {/*          checked={field.value}*/}
+            {/*          onCheckedChange={field.onChange}*/}
+            {/*          disabled*/}
+            {/*          aria-readonly*/}
+            {/*        />*/}
+            {/*      </FormControl>*/}
+            {/*    </FormItem>*/}
+            {/*  )}*/}
+            {/*/>*/}
           </div>
         </div>
-        <FormField
-          control={form.control}
-          name='mobile'
-          render={({ field }) => (
-            <FormItem className='relative flex flex-row items-start space-x-3 space-y-0'>
-              <FormControl>
-                <Checkbox
-                  checked={field.value}
-                  onCheckedChange={field.onChange}
-                />
-              </FormControl>
-              <div className='space-y-1 leading-none'>
-                <FormLabel>
-                  Use different settings for my mobile devices
-                </FormLabel>
-                <FormDescription>
-                  You can manage your mobile notifications in the{' '}
-                  <Link
-                    to='/settings'
-                    className='underline decoration-dashed underline-offset-4 hover:decoration-solid'
-                  >
-                    mobile settings
-                  </Link>{' '}
-                  page.
-                </FormDescription>
-              </div>
-            </FormItem>
-          )}
-        />
-        <Button type='submit'>Update notifications</Button>
+        {/*<FormField*/}
+        {/*  control={form.control}*/}
+        {/*  name='mobile'*/}
+        {/*  render={({ field }) => (*/}
+        {/*    <FormItem className='relative flex flex-row items-start space-x-3 space-y-0'>*/}
+        {/*      <FormControl>*/}
+        {/*        <Checkbox*/}
+        {/*          checked={field.value}*/}
+        {/*          onCheckedChange={field.onChange}*/}
+        {/*        />*/}
+        {/*      </FormControl>*/}
+        {/*      <div className='space-y-1 leading-none'>*/}
+        {/*        <FormLabel>*/}
+        {/*          Use different settings for my mobile devices*/}
+        {/*        </FormLabel>*/}
+        {/*        <FormDescription>*/}
+        {/*          You can manage your mobile notifications in the{' '}*/}
+        {/*          <Link*/}
+        {/*            to='/settings'*/}
+        {/*            className='underline decoration-dashed underline-offset-4 hover:decoration-solid'*/}
+        {/*          >*/}
+        {/*            mobile settings*/}
+        {/*          </Link>{' '}*/}
+        {/*          page.*/}
+        {/*        </FormDescription>*/}
+        {/*      </div>*/}
+        {/*    </FormItem>*/}
+        {/*  )}*/}
+        {/*/>*/}
+        <Button type='submit'>Save settings</Button>
       </form>
     </Form>
   )

@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import {
-  BadgeCheck,
+  // BadgeCheck,
   Bell,
   ChevronsUpDown,
   CreditCard,
@@ -82,16 +82,16 @@ export function NavUser({
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem asChild>
-                <Link to='/settings/account'>
-                  <BadgeCheck />
-                  Account
-                </Link>
-              </DropdownMenuItem>
+              {/*<DropdownMenuItem asChild>*/}
+              {/*  <Link to='/settings/account'>*/}
+              {/*    <BadgeCheck />*/}
+              {/*    Account*/}
+              {/*  </Link>*/}
+              {/*</DropdownMenuItem>*/}
               <DropdownMenuItem asChild>
                 <Link to='/settings'>
                   <CreditCard />
-                  Billing
+                  Account
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>

@@ -1,6 +1,6 @@
 import {
-  IconBarrierBlock,
-  IconBrowserCheck,
+  // IconBarrierBlock,
+  // IconBrowserCheck,
   IconBug,
   IconChecklist,
   IconError404,
@@ -8,13 +8,13 @@ import {
   IconLayoutDashboard,
   IconLock,
   IconLockAccess,
-  IconMessages,
+  // IconMessages,
   IconNotification,
   IconPackages,
   IconPalette,
   IconServerOff,
   IconSettings,
-  IconTool,
+  // IconTool,
   IconUserCog,
   IconUserOff,
   IconUsers,
@@ -24,8 +24,8 @@ import { type SidebarData } from '../types'
 
 export const sidebarData: SidebarData = {
   user: {
-    name: 'satnaing',
-    email: 'satnaingdev@gmail.com',
+    name: 'MaxiGlobal',
+    email: 'hello@maxiglobal.pt',
     avatar: '/avatars/shadcn.jpg',
   },
   teams: [
@@ -55,12 +55,12 @@ export const sidebarData: SidebarData = {
           icon: IconLayoutDashboard,
         },
         {
-          title: 'Tasks',
-          url: '/tasks',
+          title: 'Alarms',
+          url: '/alarms',
           icon: IconChecklist,
         },
         {
-          title: 'Apps',
+          title: 'Devices',
           url: '/apps',
           icon: IconPackages,
         },
@@ -88,22 +88,22 @@ export const sidebarData: SidebarData = {
               title: 'Sign In',
               url: '/sign-in',
             },
-            {
-              title: 'Sign In (2 Col)',
-              url: '/sign-in-2',
-            },
-            {
-              title: 'Sign Up',
-              url: '/sign-up',
-            },
-            {
-              title: 'Forgot Password',
-              url: '/forgot-password',
-            },
-            {
-              title: 'OTP',
-              url: '/otp',
-            },
+            // {
+            //   title: 'Sign In (2 Col)',
+            //   url: '/sign-in-2',
+            // },
+            // {
+            //   title: 'Sign Up',
+            //   url: '/sign-up',
+            // },
+            // {
+            //   title: 'Forgot Password',
+            //   url: '/forgot-password',
+            // },
+            // {
+            //   title: 'OTP',
+            //   url: '/otp',
+            // },
           ],
         },
         {
@@ -130,11 +130,11 @@ export const sidebarData: SidebarData = {
               url: '/500',
               icon: IconServerOff,
             },
-            {
-              title: 'Maintenance Error',
-              url: '/503',
-              icon: IconBarrierBlock,
-            },
+            // {
+            //   title: 'Maintenance Error',
+            //   url: '/503',
+            //   icon: IconBarrierBlock,
+            // },
           ],
         },
       ],
@@ -147,15 +147,15 @@ export const sidebarData: SidebarData = {
           icon: IconSettings,
           items: [
             {
-              title: 'Profile',
+              title: 'Account',
               url: '/settings',
               icon: IconUserCog,
             },
-            {
-              title: 'Account',
-              url: '/settings/account',
-              icon: IconTool,
-            },
+            // {
+            //   title: 'Account',
+            //   url: '/settings/account',
+            //   icon: IconTool,
+            // },
             {
               title: 'Appearance',
               url: '/settings/appearance',
@@ -166,11 +166,11 @@ export const sidebarData: SidebarData = {
               url: '/settings/notifications',
               icon: IconNotification,
             },
-            {
-              title: 'Display',
-              url: '/settings/display',
-              icon: IconBrowserCheck,
-            },
+            // {
+            //   title: 'Display',
+            //   url: '/settings/display',
+            //   icon: IconBrowserCheck,
+            // },
           ],
         },
         {

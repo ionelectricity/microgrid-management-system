@@ -48,10 +48,10 @@ const profileFormSchema = z.object({
     .optional(),
 })
 
-type ProfileFormValues = z.infer<typeof profileFormSchema>
+type AccountFormValues = z.infer<typeof profileFormSchema>
 
 // This can come from your database or API.
-const defaultValues: Partial<ProfileFormValues> = {
+const defaultValues: Partial<AccountFormValues> = {
   bio: 'I own a computer.',
   urls: [
     { value: 'https://maxiglobal.pt' },
@@ -59,8 +59,8 @@ const defaultValues: Partial<ProfileFormValues> = {
   ],
 }
 
-export default function ProfileForm() {
-  const form = useForm<ProfileFormValues>({
+export default function AccountForm() {
+  const form = useForm<AccountFormValues>({
     resolver: zodResolver(profileFormSchema),
     defaultValues,
     mode: 'onChange',
@@ -71,7 +71,7 @@ export default function ProfileForm() {
     control: form.control,
   })
 
-  function onSubmit(data: ProfileFormValues) {
+  function onSubmit(data: AccountFormValues) {
     toast({
       title: 'You submitted the following values:',
       description: (
@@ -85,23 +85,23 @@ export default function ProfileForm() {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-8'>
-        <FormField
-          control={form.control}
-          name='username'
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Username</FormLabel>
-              <FormControl>
-                <Input placeholder='MaxiGlobal' {...field} />
-              </FormControl>
-              <FormDescription>
-                This is your public display name. It can be your real name or a
-                pseudonym. You can only change this once every 30 days.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        {/*<FormField*/}
+        {/*  control={form.control}*/}
+        {/*  name='username'*/}
+        {/*  render={({ field }) => (*/}
+        {/*    <FormItem>*/}
+        {/*      <FormLabel>Username</FormLabel>*/}
+        {/*      <FormControl>*/}
+        {/*        <Input placeholder='MaxiGlobal' {...field} />*/}
+        {/*      </FormControl>*/}
+        {/*      <FormDescription>*/}
+        {/*        This is your public display name. It can be your real name or a*/}
+        {/*        pseudonym. You can only change this once every 30 days.*/}
+        {/*      </FormDescription>*/}
+        {/*      <FormMessage />*/}
+        {/*    </FormItem>*/}
+        {/*  )}*/}
+        {/*/>*/}
         <FormField
           control={form.control}
           name='email'

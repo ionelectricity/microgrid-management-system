@@ -1,13 +1,14 @@
-'use client'
+'use client';
 
-import { useState } from 'react'
-import { IconAlertTriangle } from '@tabler/icons-react'
-import { toast } from '@/hooks/use-toast'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { ConfirmDialog } from '@/components/confirm-dialog'
-import { User } from '../data/schema'
+import { useState } from 'react';
+import { IconAlertTriangle } from '@tabler/icons-react';
+import { toast } from '@/hooks/use-toast';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+// import { Input } from '@/components/ui/input'
+// import { Label } from '@/components/ui/label'
+import { ConfirmDialog } from '@/components/confirm-dialog';
+import { User } from '../data/schema';
+
 
 interface Props {
   open: boolean
@@ -16,7 +17,7 @@ interface Props {
 }
 
 export function UsersDeleteDialog({ open, onOpenChange, currentRow }: Props) {
-  const [value, setValue] = useState('')
+  const [value] = useState('')
 
   const handleDelete = () => {
     if (value.trim() !== currentRow.username) return
@@ -62,19 +63,19 @@ export function UsersDeleteDialog({ open, onOpenChange, currentRow }: Props) {
             from the system. This cannot be undone.
           </p>
 
-          <Label className='my-2'>
-            Username:
-            <Input
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              placeholder='Enter username to confirm deletion.'
-            />
-          </Label>
+          {/*<Label className='my-2'>*/}
+          {/*  Username:*/}
+          {/*  <Input*/}
+          {/*    value={value}*/}
+          {/*    onChange={(e) => setValue(e.target.value)}*/}
+          {/*    placeholder='Enter username to confirm deletion.'*/}
+          {/*  />*/}
+          {/*</Label>*/}
 
           <Alert variant='destructive'>
             <AlertTitle>Warning!</AlertTitle>
             <AlertDescription>
-              Please be carefull, this operation can not be rolled back.
+              Please be careful, this operation can not be rolled back.
             </AlertDescription>
           </Alert>
         </div>

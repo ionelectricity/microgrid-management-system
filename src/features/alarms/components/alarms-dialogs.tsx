@@ -1,28 +1,28 @@
 import { toast } from '@/hooks/use-toast'
 import { ConfirmDialog } from '@/components/confirm-dialog'
-import { useTasks } from '../context/tasks-context'
-import { TasksImportDialog } from './tasks-import-dialog'
-import { TasksMutateDrawer } from './tasks-mutate-drawer'
+import { useAlarms } from '../context/alarms-context'
+import { AlarmsImportDialog } from './alarms-import-dialog'
+import { AlarmsMutateDrawer } from './alarms-mutate-drawer'
 
-export function TasksDialogs() {
-  const { open, setOpen, currentRow, setCurrentRow } = useTasks()
+export function AlarmsDialogs() {
+  const { open, setOpen, currentRow, setCurrentRow } = useAlarms()
   return (
     <>
-      <TasksMutateDrawer
+      <AlarmsMutateDrawer
         key='task-create'
         open={open === 'create'}
         onOpenChange={() => setOpen('create')}
       />
 
-      <TasksImportDialog
-        key='tasks-import'
+      <AlarmsImportDialog
+        key='alarms-import'
         open={open === 'import'}
         onOpenChange={() => setOpen('import')}
       />
 
       {currentRow && (
         <>
-          <TasksMutateDrawer
+          <AlarmsMutateDrawer
             key={`task-update-${currentRow.id}`}
             open={open === 'update'}
             onOpenChange={() => {

@@ -1,6 +1,5 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-
-export function RecentSales() {
+export function RecentAlarms() {
   return (
     <div className='space-y-8'>
       <div className='flex items-center gap-4'>
@@ -10,12 +9,12 @@ export function RecentSales() {
         </Avatar>
         <div className='flex flex-1 flex-wrap items-center justify-between'>
           <div className='space-y-1'>
-            <p className='text-sm font-medium leading-none'>Olivia Martin</p>
+            <p className='text-sm font-medium leading-none'>High Temperature</p>
             <p className='text-sm text-muted-foreground'>
-              olivia.martin@email.com
+              Triggered in Zone 1, Temp: 85°C
             </p>
           </div>
-          <div className='font-medium'>+$1,999.00</div>
+          <div className='font-medium'>10 min ago</div>
         </div>
       </div>
       <div className='flex items-center gap-4'>
@@ -25,12 +24,12 @@ export function RecentSales() {
         </Avatar>
         <div className='flex flex-1 flex-wrap items-center justify-between'>
           <div className='space-y-1'>
-            <p className='text-sm font-medium leading-none'>Jackson Lee</p>
+            <p className='text-sm font-medium leading-none'>Humidity Spike</p>
             <p className='text-sm text-muted-foreground'>
-              jackson.lee@email.com
+              Triggered in Zone 3, Humidity: 95%
             </p>
           </div>
-          <div className='font-medium'>+$39.00</div>
+          <div className='font-medium'>Cleared</div>
         </div>
       </div>
       <div className='flex items-center gap-4'>
@@ -40,12 +39,12 @@ export function RecentSales() {
         </Avatar>
         <div className='flex flex-1 flex-wrap items-center justify-between'>
           <div className='space-y-1'>
-            <p className='text-sm font-medium leading-none'>Isabella Nguyen</p>
+            <p className='text-sm font-medium leading-none'>Air Quality Alert</p>
             <p className='text-sm text-muted-foreground'>
-              isabella.nguyen@email.com
+              Triggered in Zone 4, AQI: 220 (Unhealthy)
             </p>
           </div>
-          <div className='font-medium'>+$299.00</div>
+          <div className='font-medium'>45 min ago</div>
         </div>
       </div>
 
@@ -56,10 +55,12 @@ export function RecentSales() {
         </Avatar>
         <div className='flex flex-1 flex-wrap items-center justify-between'>
           <div className='space-y-1'>
-            <p className='text-sm font-medium leading-none'>William Kim</p>
-            <p className='text-sm text-muted-foreground'>will@email.com</p>
+            <p className='text-sm font-medium leading-none'>Power Outage</p>
+            <p className='text-sm text-muted-foreground'>
+              Zone 2, Duration: 30 mins
+            </p>
           </div>
-          <div className='font-medium'>+$99.00</div>
+          <div className='font-medium'>Resolved</div>
         </div>
       </div>
 
@@ -70,12 +71,12 @@ export function RecentSales() {
         </Avatar>
         <div className='flex flex-1 flex-wrap items-center justify-between'>
           <div className='space-y-1'>
-            <p className='text-sm font-medium leading-none'>Sofia Davis</p>
+            <p className='text-sm font-medium leading-none'>Water Leak</p>
             <p className='text-sm text-muted-foreground'>
-              sofia.davis@email.com
+              Zone 5, Leak Rate: 0.5 L/min
             </p>
           </div>
-          <div className='font-medium'>+$39.00</div>
+          <div className='font-medium'>Cleared</div>
         </div>
       </div>
     </div>
