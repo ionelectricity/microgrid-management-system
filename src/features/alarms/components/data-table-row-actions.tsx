@@ -50,8 +50,8 @@ export function DataTableRowActions<TData>({
         >
           Edit
         </DropdownMenuItem>
-        <DropdownMenuItem disabled>Make a copy</DropdownMenuItem>
-        <DropdownMenuItem disabled>Favorite</DropdownMenuItem>
+        {/*<DropdownMenuItem disabled>Make a copy</DropdownMenuItem>*/}
+        {/*<DropdownMenuItem disabled>Favorite</DropdownMenuItem>*/}
         <DropdownMenuSeparator />
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>Labels</DropdownMenuSubTrigger>
