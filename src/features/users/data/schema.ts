@@ -6,10 +6,9 @@ const userStatusSchema = z.union([
   z.literal('invited'),
   z.literal('suspended'),
 ])
-export type UserStatus = z.infer<typeof userStatusSchema>
+// export type UserStatus = z.infer<typeof userStatusSchema>
 
 const userRoleSchema = z.union([
-  z.literal('admin'),
   z.literal('admin'),
   z.literal('viewer'),
   z.literal('editor'),
