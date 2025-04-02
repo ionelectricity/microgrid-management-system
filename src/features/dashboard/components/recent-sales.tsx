@@ -1,4 +1,5 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+
 export function RecentAlarms() {
   return (
     <div className='space-y-8'>
@@ -39,7 +40,9 @@ export function RecentAlarms() {
         </Avatar>
         <div className='flex flex-1 flex-wrap items-center justify-between'>
           <div className='space-y-1'>
-            <p className='text-sm font-medium leading-none'>Air Quality Alert</p>
+            <p className='text-sm font-medium leading-none'>
+              Air Quality Alert
+            </p>
             <p className='text-sm text-muted-foreground'>
               Triggered in Zone 4, AQI: 220 (Unhealthy)
             </p>

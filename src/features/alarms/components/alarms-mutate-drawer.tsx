@@ -141,21 +141,23 @@ export function AlarmsMutateDrawer({ open, onOpenChange, currentRow }: Props) {
                         <FormControl>
                           <RadioGroupItem value='ac' />
                         </FormControl>
-                        <FormLabel className='font-normal'>
-                          AC Unit
-                        </FormLabel>
+                        <FormLabel className='font-normal'>AC Unit</FormLabel>
                       </FormItem>
                       <FormItem className='flex items-center space-x-3 space-y-0'>
                         <FormControl>
                           <RadioGroupItem value='fire_alarm' />
                         </FormControl>
-                        <FormLabel className='font-normal'>Fire Alarm</FormLabel>
+                        <FormLabel className='font-normal'>
+                          Fire Alarm
+                        </FormLabel>
                       </FormItem>
                       <FormItem className='flex items-center space-x-3 space-y-0'>
                         <FormControl>
                           <RadioGroupItem value='thermostat' />
                         </FormControl>
-                        <FormLabel className='font-normal'>Thermostat</FormLabel>
+                        <FormLabel className='font-normal'>
+                          Thermostat
+                        </FormLabel>
                       </FormItem>
                     </RadioGroup>
                   </FormControl>

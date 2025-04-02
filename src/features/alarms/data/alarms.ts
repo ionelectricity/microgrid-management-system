@@ -136,7 +136,7 @@ export const alarms = [
     id: 'A-7253',
     title: 'Failure with Thermal Regulation',
     status: 'backlog',
-    label: 'cooling_system',  //More generic category
+    label: 'cooling_system', //More generic category
     priority: 'high',
   },
   {
@@ -164,7 +164,7 @@ export const alarms = [
     id: 'A-8339',
     title: 'Interface Failure',
     status: 'in progress',
-    label: 'network_switch',  //Assuming a switch is having the issue
+    label: 'network_switch', //Assuming a switch is having the issue
     priority: 'low',
   },
   {
@@ -192,21 +192,21 @@ export const alarms = [
     id: 'A-1907',
     title: 'System Needs to be backed up',
     status: 'todo',
-    label: 'backup_system',  //The system responsible for backups
+    label: 'backup_system', //The system responsible for backups
     priority: 'high',
   },
   {
     id: 'A-6665',
     title: 'System Alarm Problem',
     status: 'canceled',
-    label: 'monitoring_system',  // Assuming it's a monitoring alarm
+    label: 'monitoring_system', // Assuming it's a monitoring alarm
     priority: 'low',
   },
   {
     id: 'A-6319',
     title: 'SCSI Program Problem',
     status: 'backlog',
-    label: 'server',  // Assuming it's code on a server
+    label: 'server', // Assuming it's code on a server
     priority: 'high',
   },
   {

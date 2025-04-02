@@ -4,8 +4,7 @@ import {
   IconArrowUp,
   IconCircle,
   IconCircleCheck,
-  IconCircleX,
-  // IconExclamationCircle,
+  IconCircleX, // IconExclamationCircle,
   IconStopwatch,
 } from '@tabler/icons-react'
 
@@ -25,9 +24,9 @@ export const labels = [
   { value: 'backup_system', label: 'Backup System' },
   { value: 'access_control', label: 'Access Control System' },
   { value: 'database_server', label: 'Database Server' },
-  { value: 'file_server', label: 'file Server'},
-  { value: 'transmitter', label: 'Transmitter System'},
-  { value: 'Harddrive', label: 'HDD Storage System'},
+  { value: 'file_server', label: 'file Server' },
+  { value: 'transmitter', label: 'Transmitter System' },
+  { value: 'Harddrive', label: 'HDD Storage System' },
 ]
 
 export const statuses = [

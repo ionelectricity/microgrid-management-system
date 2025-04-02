@@ -107,9 +107,7 @@ export function NotificationsForm() {
               render={({ field }) => (
                 <FormItem className='flex flex-row items-center justify-between rounded-lg border p-4'>
                   <div className='space-y-0.5'>
-                    <FormLabel className='text-base'>
-                      Email
-                    </FormLabel>
+                    <FormLabel className='text-base'>Email</FormLabel>
                     <FormDescription>
                       Receive emails about your account activity.
                     </FormDescription>
@@ -129,9 +127,7 @@ export function NotificationsForm() {
               render={({ field }) => (
                 <FormItem className='flex flex-row items-center justify-between rounded-lg border p-4'>
                   <div className='space-y-0.5'>
-                    <FormLabel className='text-base'>
-                      SMS
-                    </FormLabel>
+                    <FormLabel className='text-base'>SMS</FormLabel>
                     <FormDescription>
                       Receive messages with alarms and notifications.
                     </FormDescription>

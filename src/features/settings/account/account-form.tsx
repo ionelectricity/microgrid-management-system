@@ -44,8 +44,7 @@ const timezones = [
   { label: 'China Standard Time (CST)', value: 'Asia/Shanghai' },
   { label: 'Japan Standard Time (JST)', value: 'Asia/Tokyo' },
   { label: 'Australian Eastern Time (AET)', value: 'Australia/Sydney' },
-] as const;
-
+] as const
 
 const accountFormSchema = z.object({
   name: z

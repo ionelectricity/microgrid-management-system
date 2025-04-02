@@ -1,5 +1,5 @@
+import { AccountForm } from '../account/account-form'
 import ContentSection from '../components/content-section'
-import {AccountForm} from '../account/account-form'
 
 export default function SettingsProfile() {
   return (

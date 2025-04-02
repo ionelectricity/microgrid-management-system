@@ -5,7 +5,7 @@ import {
   IconAccessPoint,
   IconLine,
   IconTerminal,
-} from '@tabler/icons-react';
+} from '@tabler/icons-react'
 
 export const apps = [
   {
@@ -44,4 +44,4 @@ export const apps = [
     connected: false,
     desc: 'Monitor Digital Input channels.',
   },
-];
+]
