@@ -61,7 +61,7 @@ export default function Apps() {
       {/* ===== Content ===== */}
       <Main fixed>
         <div>
-          <h1 className='text-2xl font-bold tracking-tight'>
+          <h1 className='text-2xl font-light tracking-tight'>
             Device Integrations
           </h1>
           <p className='text-muted-foreground'>
@@ -132,7 +132,7 @@ export default function Apps() {
                 </Button>
               </div>
               <div>
-                <h2 className='mb-1 font-semibold'>{app.name}</h2>
+                <h2 className='mb-1 font-medium'>{app.name}</h2>
                 <p className='line-clamp-2 text-gray-500'>{app.desc}</p>
               </div>
             </li>

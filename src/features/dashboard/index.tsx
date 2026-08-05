@@ -32,7 +32,7 @@ export default function Dashboard() {
       {/* ===== Main ===== */}
       <Main>
         <div className='mb-2 flex items-center justify-between space-y-2'>
-          <h1 className='text-2xl font-bold tracking-tight'>Dashboard</h1>
+          <h1 className='text-2xl font-light tracking-tight'>Dashboard</h1>
           <div className='flex items-center space-x-2'>
             <Button>Export</Button>
           </div>
@@ -77,7 +77,7 @@ export default function Dashboard() {
                   </svg>
                 </CardHeader>
                 <CardContent>
-                  <div className='text-2xl font-bold'>23.61°C</div>
+                  <div className='text-2xl font-light'>23.61°C</div>
                   <p className='text-xs text-muted-foreground'>
                     Max: 25°C | Min: 12°C
                   </p>
@@ -102,7 +102,7 @@ export default function Dashboard() {
                   </svg>
                 </CardHeader>
                 <CardContent>
-                  <div className='text-2xl font-bold'>27.72°C</div>
+                  <div className='text-2xl font-light'>27.72°C</div>
                   <p className='text-xs text-muted-foreground'>
                     Max: 30°C | Min: 26°C
                   </p>
@@ -127,7 +127,7 @@ export default function Dashboard() {
                   </svg>
                 </CardHeader>
                 <CardContent>
-                  <div className='text-2xl font-bold'>51%</div>
+                  <div className='text-2xl font-light'>51%</div>
                   <p className='text-xs text-muted-foreground'>
                     Max: 75% | Min: 40%
                   </p>
@@ -152,7 +152,7 @@ export default function Dashboard() {
                   </svg>
                 </CardHeader>
                 <CardContent>
-                  <div className='text-2xl font-bold'>60%</div>
+                  <div className='text-2xl font-light'>60%</div>
                   <p className='text-xs text-muted-foreground'>
                     Max: 75% | Min: 40%
                   </p>

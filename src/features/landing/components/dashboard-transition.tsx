@@ -1,5 +1,4 @@
 import { useState, useCallback } from 'react'
-import { useNavigate } from '@tanstack/react-router'
 
 /**
  * Dashboard transition component — renders a stylized preview
@@ -7,7 +6,6 @@ import { useNavigate } from '@tanstack/react-router'
  * into the real authenticated dashboard on click.
  */
 export function DashboardTransition() {
-  const navigate = useNavigate()
   const [transitioning, setTransitioning] = useState(false)
 
   const handleInitialize = useCallback(() => {
@@ -15,9 +13,9 @@ export function DashboardTransition() {
 
     // After the transition animation completes, navigate to the dashboard
     setTimeout(() => {
-      navigate({ to: '/dashboard' as string })
+      window.location.href = '/dashboard'
     }, 900)
-  }, [navigate])
+  }, [])
 
   return (
     <section

@@ -8,7 +8,7 @@ export default function ForgotPassword() {
     <AuthLayout>
       <Card className='p-6'>
         <div className='mb-2 flex flex-col space-y-2 text-left'>
-          <h1 className='text-md font-semibold tracking-tight'>
+          <h1 className='text-md font-medium tracking-tight'>
             Forgot Password
           </h1>
           <p className='text-sm text-muted-foreground'>

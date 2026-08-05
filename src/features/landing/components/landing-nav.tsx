@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useState, useCallback } from 'react'
 
 const NAV_LINKS = [
-  { label: 'Sensors', href: '#sensors' },
-  { label: 'Protocols', href: '#protocols' },
-  { label: 'Compliance', href: '#compliance' },
-  { label: 'Telemetry', href: '#telemetry' },
+  { label: 'Sensors', target: 'sensors' },
+  { label: 'Protocols', target: 'protocols' },
+  { label: 'Compliance', target: 'compliance' },
+  { label: 'Telemetry', target: 'telemetry' },
 ]
 
 const NAV_STYLE = {
@@ -15,10 +15,20 @@ const NAV_STYLE = {
     '0 8px 32px rgba(0,0,0,0.08), 0 2px 8px rgba(0,0,0,0.06)',
 } as const
 
+function scrollTo(id: string) {
+  const el = document.getElementById(id)
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
 export function LandingNav() {
   const [open, setOpen] = useState(false)
 
   const close = () => setOpen(false)
+
+  const handleNav = useCallback((target: string) => {
+    scrollTo(target)
+    close()
+  }, [])
 
   return (
     <div className='fixed top-4 inset-x-0 z-50 flex justify-center px-4 pointer-events-none'>
@@ -35,23 +45,23 @@ export function LandingNav() {
           {/* Desktop links */}
           <div className='hidden md:flex items-center gap-7'>
             {NAV_LINKS.map((l) => (
-              <a
+              <button
                 key={l.label}
-                href={l.href}
-                className='text-[11px] text-foreground/60 hover:text-foreground transition-colors duration-200 tracking-wide'
+                onClick={() => scrollTo(l.target)}
+                className='text-[11px] text-foreground/60 hover:text-foreground transition-colors duration-200 tracking-wide bg-transparent border-none cursor-pointer'
               >
                 {l.label}
-              </a>
+              </button>
             ))}
           </div>
 
           <div className='flex items-center gap-2'>
-            <a
-              href='#interface'
-              className='text-[11px] px-4 py-2 rounded-xl border border-border/40 text-foreground/60 hover:text-foreground hover:border-foreground/20 hover:bg-foreground/[0.03] transition-all duration-200 tracking-wide hidden md:block'
+            <button
+              onClick={() => scrollTo('interface')}
+              className='text-[11px] px-4 py-2 rounded-xl border border-border/40 text-foreground/60 hover:text-foreground hover:border-foreground/20 hover:bg-foreground/[0.03] transition-all duration-200 tracking-wide hidden md:block bg-transparent cursor-pointer'
             >
               INITIALIZE INTERFACE
-            </a>
+            </button>
 
             {/* Burger — mobile only */}
             <button
@@ -102,23 +112,21 @@ export function LandingNav() {
             style={NAV_STYLE}
           >
             {NAV_LINKS.map((l) => (
-              <a
+              <button
                 key={l.label}
-                href={l.href}
-                onClick={close}
-                className='px-4 py-3 text-sm text-foreground/60 hover:text-foreground hover:bg-foreground/[0.03] rounded-xl transition-colors tracking-wide'
+                onClick={() => handleNav(l.target)}
+                className='px-4 py-3 text-sm text-foreground/60 hover:text-foreground hover:bg-foreground/[0.03] rounded-xl transition-colors tracking-wide text-left bg-transparent border-none cursor-pointer'
               >
                 {l.label}
-              </a>
+              </button>
             ))}
             <div className='mt-1 px-2 pb-1'>
-              <a
-                href='#interface'
-                onClick={close}
-                className='block w-full text-center text-[11px] px-4 py-2.5 rounded-xl border border-border/40 text-foreground/60 hover:text-foreground hover:border-foreground/20 hover:bg-foreground/[0.03] transition-all duration-200 tracking-wide'
+              <button
+                onClick={() => handleNav('interface')}
+                className='block w-full text-center text-[11px] px-4 py-2.5 rounded-xl border border-border/40 text-foreground/60 hover:text-foreground hover:border-foreground/20 hover:bg-foreground/[0.03] transition-all duration-200 tracking-wide bg-transparent cursor-pointer'
               >
                 INITIALIZE INTERFACE
-              </a>
+              </button>
             </div>
           </div>
         </div>
@@ -126,3 +134,4 @@ export function LandingNav() {
     </div>
   )
 }
+

@@ -799,19 +799,22 @@ export default function LandingPage() {
           {/* Nav sections */}
           <div className='flex flex-wrap items-center gap-x-8 gap-y-3'>
             {[
-              { label: 'Sensors', href: '#sensors' },
-              { label: 'Protocols', href: '#protocols' },
-              { label: 'Compliance', href: '#compliance' },
-              { label: 'Telemetry', href: '#telemetry' },
-              { label: 'Specifications', href: '#specs' },
+              { label: 'Sensors', target: 'sensors' },
+              { label: 'Protocols', target: 'protocols' },
+              { label: 'Compliance', target: 'compliance' },
+              { label: 'Telemetry', target: 'telemetry' },
+              { label: 'Specifications', target: 'specs' },
             ].map((l) => (
-              <a
+              <button
                 key={l.label}
-                href={l.href}
-                className='text-xs text-foreground/35 hover:text-foreground/70 transition-colors tracking-widest'
+                onClick={() => {
+                  const el = document.getElementById(l.target)
+                  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                }}
+                className='text-xs text-foreground/35 hover:text-foreground/70 transition-colors tracking-widest bg-transparent border-none cursor-pointer'
               >
                 {l.label}
-              </a>
+              </button>
             ))}
           </div>
 
