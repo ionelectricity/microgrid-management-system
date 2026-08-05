@@ -38,7 +38,7 @@ export function DashboardTransition() {
           interface.
         </h2>
         <p className='text-sm text-foreground/45 leading-relaxed mb-10 max-w-lg mx-auto'>
-          The DC EMS interface provides rack-level environmental visibility
+          The Digital Current Environment Monitoring System provides rack-level
           across all monitored zones. Temperature, humidity, power, and access
           data — consolidated into a single operational view.
         </p>
@@ -66,7 +66,7 @@ export function DashboardTransition() {
               <span className='w-2.5 h-2.5 rounded-full bg-green-400/60' />
             </div>
             <span className='mx-auto text-[10px] tracking-[0.18em] text-foreground/28 font-mono'>
-              dc-ems / dashboard — main
+              digital-current / dashboard — main
             </span>
             <div className='flex items-center gap-2'>
               <span className='relative inline-flex w-[7px] h-[7px]'>

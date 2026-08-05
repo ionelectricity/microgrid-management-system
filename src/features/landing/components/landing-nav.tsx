@@ -39,7 +39,7 @@ export function LandingNav() {
           style={NAV_STYLE}
         >
           <span className='font-pixel text-xs tracking-[0.25em] text-foreground/70'>
-            DC EMS
+            Digital Current
           </span>
 
           {/* Desktop links */}

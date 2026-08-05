@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 // Each icon is a 12×12 pixel grid animated at 60fps with RAF
-// Re-themed for DC EMS: sensors, protocols, compliance, telemetry, deployment
+// Re-themed for Digital Current EMS: sensors, protocols, compliance, telemetry, deployment
 
 type IconType =
   | 'sensors'

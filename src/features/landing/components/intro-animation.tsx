@@ -1,15 +1,15 @@
 import { useEffect, useState, useCallback } from 'react'
 
-const LETTERS = ['D', 'C', ' ', 'E', 'M', 'S']
+const LETTERS = ['D', 'i', 'g', 'i', 't', 'a', 'l', ' ', 'C', 'u', 'r', 'r', 'e', 'n', 't']
 
-const LETTER_IN_STAGGER = 90
-const LETTER_IN_DUR = 700
-const HOLD_DURATION = 300
+const LETTER_IN_STAGGER = 50
+const LETTER_IN_DUR = 600
+const HOLD_DURATION = 400
 const LETTERS_IN_TOTAL =
   LETTER_IN_STAGGER * (LETTERS.length - 1) + LETTER_IN_DUR + HOLD_DURATION
 
-const LETTER_OUT_STAGGER = 55
-const LETTER_OUT_DUR = 450
+const LETTER_OUT_STAGGER = 30
+const LETTER_OUT_DUR = 400
 
 const CURTAIN_DELAY = LETTERS_IN_TOTAL + 100
 const CURTAIN_DURATION = 1300
@@ -63,7 +63,7 @@ export function IntroAnimation({ onDone }: { onDone: () => void }) {
         }}
       />
 
-      {/* DC EMS letters */}
+      {/* Digital Current letters */}
       <div className='absolute inset-0 flex items-center justify-center'>
         <div className='flex' style={{ gap: '0.06em' }}>
           {LETTERS.map((letter, i) => {
@@ -97,7 +97,7 @@ export function IntroAnimation({ onDone }: { onDone: () => void }) {
                 key={i}
                 className='font-ibm-plex font-bold leading-none select-none'
                 style={{
-                  fontSize: `calc((100vw - 64px) / ${LETTERS.length + 1})`,
+                  fontSize: `calc((100vw - 64px) / ${LETTERS.length * 0.75})`,
                   letterSpacing: '0.05em',
                   color: 'hsl(var(--foreground))',
                   opacity,

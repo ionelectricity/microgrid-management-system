@@ -187,9 +187,9 @@ export default function LandingPage() {
           >
             Environmental
             <br />
-            telemetry for
+            monitoring for
             <br />
-            critical facilities.
+            data centers.
           </h1>
 
           <div className='flex gap-8 sm:gap-12'>
@@ -767,7 +767,7 @@ export default function LandingPage() {
                 <Tag>LIVE TELEMETRY</Tag>
               </div>
               <RevealText className='mt-5 text-4xl md:text-5xl lg:text-6xl font-light tracking-tight leading-[1.05]'>
-                {'Continuous monitoring.\n24 / 7 / 365.'}
+                {'Continuous monitoring.\n24 / 365.'}
               </RevealText>
               <p className='mt-6 text-base text-foreground/40 leading-relaxed max-w-sm'>
                 Every sensor in the facility reports at sub-second intervals. The appliance processes, validates, and stores all readings without external dependencies.
@@ -793,7 +793,7 @@ export default function LandingPage() {
       <footer className='py-10 px-6 md:px-12 lg:px-20 border-t border-border/30'>
         <div className='max-w-6xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-8'>
           <span className='font-pixel text-xs tracking-[0.25em] text-foreground/50'>
-            DC EMS
+            Digital Current
           </span>
 
           {/* Nav sections */}
