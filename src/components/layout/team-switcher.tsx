@@ -56,7 +56,7 @@ export function TeamSwitcher({
             sideOffset={4}
           >
             <DropdownMenuLabel className='text-xs text-muted-foreground'>
-              Your ModSecur EMS
+              Your Digital Current EMS
             </DropdownMenuLabel>
             {teams.map((team, index) => (
               <DropdownMenuItem

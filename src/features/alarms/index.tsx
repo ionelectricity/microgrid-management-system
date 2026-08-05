@@ -26,7 +26,7 @@ export default function Alarms() {
           <div>
             <h2 className='text-2xl font-bold tracking-tight'>Alarms</h2>
             <p className='text-muted-foreground'>
-              Recent alarms triggered by the ModSecur EMS.
+              Recent alarms triggered by the Digital Current EMS.
             </p>
           </div>
           <AlarmsPrimaryButtons />

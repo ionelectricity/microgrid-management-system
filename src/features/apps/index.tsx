@@ -65,7 +65,7 @@ export default function Apps() {
             Device Integrations
           </h1>
           <p className='text-muted-foreground'>
-            Add devices to the ModSecur EMS.
+            Add devices to the Digital Current EMS.
           </p>
         </div>
         <div className='my-4 flex items-end justify-between sm:my-0 sm:items-center'>
