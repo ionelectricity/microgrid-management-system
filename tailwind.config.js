@@ -19,6 +19,8 @@ export default {
       fontFamily: {
         inter: ['Inter', ...defaultTheme.fontFamily.sans],
         manrope: ['Manrope', ...defaultTheme.fontFamily.sans],
+        'ibm-plex': ['"IBM Plex Sans"', ...defaultTheme.fontFamily.sans],
+        pixel: ['"Courier Prime"', 'monospace'],
       },
       borderRadius: {
         lg: 'var(--radius)',
