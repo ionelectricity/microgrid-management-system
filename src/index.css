@@ -141,6 +141,43 @@
   body {
     @apply min-h-svh w-full bg-background text-foreground font-ibm-plex antialiased;
   }
+
+  /* Force light-mode variables on the landing page regardless of the global theme */
+  .landing-light {
+    --background: 40 10% 98.5%;
+    --foreground: 240 6% 13%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 6% 13%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 6% 13%;
+    --primary: 240 5% 16%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 40 8% 95.5%;
+    --secondary-foreground: 240 5% 16%;
+    --muted: 40 8% 95.5%;
+    --muted-foreground: 240 4% 52%;
+    --accent: 40 8% 95.5%;
+    --accent-foreground: 240 5% 16%;
+    --destructive: 0 72% 55%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 40 6% 90%;
+    --input: 40 6% 90%;
+    --ring: 240 5% 52%;
+    --chart-1: 12 65% 58%;
+    --chart-2: 173 45% 42%;
+    --chart-3: 220 35% 32%;
+    --chart-4: 43 60% 62%;
+    --chart-5: 27 70% 60%;
+    --sidebar-background: 40 8% 97%;
+    --sidebar-foreground: 240 4% 30%;
+    --sidebar-primary: 240 5% 14%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 40 6% 94%;
+    --sidebar-accent-foreground: 240 5% 14%;
+    --sidebar-border: 40 6% 90%;
+    --sidebar-ring: 220 50% 55%;
+    color-scheme: light;
+  }
 }
 
 /* ── Landing Page Animations ──────────────────────────────────────────────── */

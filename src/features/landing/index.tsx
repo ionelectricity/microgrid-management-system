@@ -98,7 +98,7 @@ export default function LandingPage() {
   }
 
   return (
-    <div className='bg-background text-foreground min-h-screen font-ibm-plex antialiased'>
+    <div className='landing-light bg-background text-foreground min-h-screen font-ibm-plex antialiased'>
       {/* ── INTRO ANIMATION ───────────────────────────────────────────────── */}
       <IntroAnimation onDone={handleIntroDone} />
 
@@ -514,7 +514,7 @@ export default function LandingPage() {
                   Modbus TCP / RTU
                 </h3>
                 <p className='text-xs text-foreground/45 leading-relaxed mb-4'>
-                  Direct register reads at configurable intervals. Function codes 03/04 for holding and input registers. RS-485 serial and TCP/IP.
+                  Direct register reads at configurable intervals. RS-485 serial and TCP/IP.
                 </p>
                 <div className='bg-foreground/[0.05] rounded-lg border border-border/30 p-3 font-mono text-[11px] text-foreground/50 leading-relaxed'>
                   <span className='text-foreground/25'>
@@ -553,7 +553,7 @@ export default function LandingPage() {
                   </span>
                 </div>
                 <p className='text-sm text-foreground/45'>
-                  Full BACnet/IP object support. SNMP v2c/v3 trap receiver. OPC UA client for integration with BMS and SCADA systems.
+                  BACnet/IP object support. SNMP v2c/v3 trap receiver. OPC UA client for external integrations.
                 </p>
               </div>
             </div>

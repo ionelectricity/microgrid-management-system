@@ -31,6 +31,13 @@ const appearanceFormSchema = z.object({
 
 type AppearanceFormValues = z.infer<typeof appearanceFormSchema>
 
+const fontDisplayNames: Record<string, string> = {
+  'ibm-plex': 'IBM Plex Sans',
+  inter: 'Inter',
+  manrope: 'Manrope',
+  system: 'System',
+}
+
 export function AppearanceForm() {
   const { font, setFont } = useFont()
   const { theme, setTheme } = useTheme()
@@ -74,13 +81,13 @@ export function AppearanceForm() {
                   <select
                     className={cn(
                       buttonVariants({ variant: 'outline' }),
-                      'w-[200px] appearance-none font-normal capitalize'
+                      'w-[200px] appearance-none font-normal'
                     )}
                     {...field}
                   >
                     {fonts.map((font) => (
                       <option key={font} value={font}>
-                        {font}
+                        {fontDisplayNames[font] ?? font}
                       </option>
                     ))}
                   </select>

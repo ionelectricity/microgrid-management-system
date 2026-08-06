@@ -25,4 +25,4 @@
  * }
  * ```
  */
-export const fonts = ['inter', 'manrope', 'system'] as const
+export const fonts = ['ibm-plex', 'inter', 'manrope', 'system'] as const
