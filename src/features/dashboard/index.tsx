@@ -61,7 +61,7 @@ export default function Dashboard() {
               <Card>
                 <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
                   <CardTitle className='text-sm font-medium'>
-                    Temp. Frio
+                    Temp. Cold Aisle
                   </CardTitle>
                   <svg
                     xmlns='http://www.w3.org/2000/svg'
@@ -86,7 +86,7 @@ export default function Dashboard() {
               <Card>
                 <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
                   <CardTitle className='text-sm font-medium'>
-                    Temp. Quente
+                    Temp. Hot Aisle
                   </CardTitle>
                   <svg
                     xmlns='http://www.w3.org/2000/svg'
@@ -111,7 +111,7 @@ export default function Dashboard() {
               <Card>
                 <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
                   <CardTitle className='text-sm font-medium'>
-                    Hum. Quente
+                    Hum. Hot Aisle
                   </CardTitle>
                   <svg
                     xmlns='http://www.w3.org/2000/svg'
@@ -136,7 +136,7 @@ export default function Dashboard() {
               <Card>
                 <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
                   <CardTitle className='text-sm font-medium'>
-                    Hum. Frio
+                    Hum. Cold Aisle
                   </CardTitle>
                   <svg
                     xmlns='http://www.w3.org/2000/svg'
