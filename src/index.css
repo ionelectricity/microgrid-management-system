@@ -139,7 +139,7 @@
     scroll-behavior: smooth;
   }
   body {
-    @apply min-h-svh w-full bg-background text-foreground font-ibm-plex antialiased;
+    @apply min-h-svh w-full bg-background text-foreground antialiased;
   }
 
   /* Force light-mode variables on the landing page regardless of the global theme */
