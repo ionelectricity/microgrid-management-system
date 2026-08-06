@@ -14,7 +14,7 @@ const SUBSYSTEMS = [
   {
     label: 'HUMIDITY',
     title: 'Psychrometric compliance monitoring',
-    desc: 'ASHRAE-compliant humidity tracking with dew point calculation. Automatic alerting when conditions approach condensation thresholds or static discharge risk zones.',
+    desc: 'Humidity tracking with dew point calculation. Automatic alerting when conditions approach condensation thresholds or static discharge risk zones.',
     stats: [
       { v: '±2% RH', l: 'precision' },
       { v: '40–60%', l: 'target range' },
@@ -24,7 +24,7 @@ const SUBSYSTEMS = [
   {
     label: 'POWER',
     title: 'Per-circuit power distribution analysis',
-    desc: 'Branch circuit monitoring with kW/kVA/PF telemetry per PDU. Historical trending for capacity planning and PUE benchmarking against facility baselines.',
+    desc: 'Branch circuit monitoring with kW/kVA/PF telemetry per PDU. Historical trending and load distribution analysis across monitored circuits.',
     stats: [
       { v: '3-phase', l: 'metering' },
       { v: '0.1%', l: 'accuracy class' },

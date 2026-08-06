@@ -300,7 +300,7 @@ export default function LandingPage() {
                 Threshold Auditing
               </h3>
               <p className='text-sm text-foreground/45 leading-relaxed'>
-                ASHRAE-compliant threshold enforcement with full audit trail. Every breach logged with timestamp, duration, and zone context.
+                Configurable threshold enforcement with full audit trail. Every breach logged with timestamp, duration, and zone context.
               </p>
             </BentoCard>
 
@@ -586,8 +586,8 @@ export default function LandingPage() {
               <div className='space-y-4'>
                 {[
                   {
-                    label: 'ASHRAE A1/A2 Compliance',
-                    desc: 'Continuous envelope verification against published thermal guidelines',
+                    label: 'Configurable Threshold Envelopes',
+                    desc: 'Continuous envelope verification against user-defined thermal and humidity boundaries',
                   },
                   {
                     label: 'Tamper-Evident Logging',
@@ -595,7 +595,7 @@ export default function LandingPage() {
                   },
                   {
                     label: 'Historical Trending',
-                    desc: 'Up to 10 years of environmental data at full resolution for capacity planning',
+                    desc: 'Long-term environmental data storage at full resolution for operational review',
                   },
                 ].map((item) => (
                   <div key={item.label} className='flex gap-4'>
@@ -614,10 +614,10 @@ export default function LandingPage() {
 
               <div className='pt-4 flex flex-col gap-2'>
                 {[
-                  'ASHRAE TC 9.9',
-                  'EN 50600',
-                  'TIA-942',
-                  'ISO 27001 Annex A',
+                  'Embedded Linux Appliance',
+                  'ARM Cortex-A8 SoC',
+                  'Modbus TCP / RTU',
+                  'BACnet/IP · SNMP v3',
                 ].map((badge) => (
                   <div
                     key={badge}
@@ -734,8 +734,8 @@ export default function LandingPage() {
                 'SNMP v3',
                 'OPC UA',
                 'Alarm Relay',
-                'PUE Calculation',
-                'Capacity Planning',
+                'Dry Contact I/O',
+                'PRU Real-Time',
                 'Cable Sensing',
                 'Seismic Monitor',
               ].map((cap) => (

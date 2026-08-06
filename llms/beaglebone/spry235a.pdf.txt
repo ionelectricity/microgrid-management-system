@@ -1,0 +1,403 @@
+BeagleBone Black
+open-source LinuxTM computer
+unleashes innovation
+Jason Kridner
+Co-founder of BeagleBoard.org and open-source
+developer advocate, Software architecture manager,
+Sitara™ Arm® processors--- Page 1 ---BeagleBoard.org was founded to give developers,
+hobbyists and students robust open-source
+hardware development platforms so they could
+quickly, and cost effectively assemble systems
+by leveraging the many advantages of the open-
+source ecosystem.
+The selection of boards provide flexible and expandable open-source platforms for
+all electronic artists – from those who are just learning to develop to experienced
+commercial designers.
+Unleashing: BeagleBone Black
+The next-generation offering from BeagleBoard.org
+– BeagleBone Black – helps hobbyists, engineers
+and students alike transform ideas into usable
+products starting at $55. BeagleBone Black is a
+ready-to-use, 1-GHz Linux computer that offers
+a truly open hardware and software development
+platform. Thanks to compatibility with a growing
+collection of more than 30 “cape” plug-in boards
+that expand the board’s functionality as well as
+support from a thriving open-source community,
+open-source development has never been easier
+or more fun.
+It’s all in the box
+BeagleBone Black includes all the necessary
+components in the box to begin developing,
+providing a lower total cost of ownership than the
+nearest competitor. With everything included in the
+box, developers can start bringing their innovations
+to life immediately. Compilers, interpreters,
+integrated development environments, command
+shells and hundreds of open-source libraries are all
+just seconds away by USB, over Ethernet or via the
+included GNOME desktop using the micro-HDMI
+connection to a TV or monitor.
+BeagleBone Black open-source LinuxTM computer unleashes innovation I 2
+Figure 1. BeagleBone Black, the next-generation offering from
+BeagleBoard.org, makes innovation easy for everyone form beginner
+to professional developers.
+Faster, more cost-effective
+Faster is one thing, but BeagleBone Black not only
+shatters the speed limits of the prior generation.
+Based on the Sitara™ AM335x Arm® Cortex-A8
+processors from Texas Instruments (TI), the
+BeagleBone Black provides 1-GHz performance
+(150 percent higher performance than ARM11)
+enabling more advanced user interfaces and
+computation power. With all components on the
+board, including TI’s Sitara AM335x processor,
+August 2018--- Page 2 ---Figure 2. BeagleBone Black offers high performance and various connectivity options.
+commercially available, users can quickly go from
+prototype to Kickstarter and take their devices to
+production.
+In addition to faster processing speeds, BeagleBone
+Black adds on-board 8-bit embedded MMC
+(eMMC) for faster and more cost-effective storage.
+The board also features 512 megabytes of lower-
+power DDR3L RAM, doubling the size and speed
+of the volatile memory and ensuring it will execute
+software faster. With BeagleBone Black, developers
+can get more value and innovation from a smaller
+investment.
+Connected pup
+High-speed peripheral interfaces like USB, Ethernet
+and HDMI on the credit-card-size BeagleBone Black
+mean that practically any peripheral device can
+be connected to these fast, portable, low-power
+computers. Enhanced user interfaces to connect
+with devices such as a keyboard, a mouse and an
+HD LCD display.
+Open-source software and hardware
+To accelerate development and jumpstart innovation
+immediately, BeagleBone Black comes pre-loaded
+with a Linux operating system and Cloud9 IDE – an
+online development environment for Node.js-based
+Javascript applications as well as HTML, CSS,
+PHP, Java, Ruby and 23 other languages – on an
+eMMC. This also frees up the board’s microSD
+slot for additional storage. The Linux software
+has been optimized, enabling even new users of
+embedded Linux to develop creative solutions.
+With an ecosystem that includes free access to
+documentation, example code and recent Linux
+kernel support for other distributions like Ubuntu,
+Android™ and Fedora, experienced developers
+are able to bring up functional system prototypes
+faster and deliver new, innovative products to
+market sooner. Support is available from TI, Linaro,
+and the Ubuntu and Yocto Project™ communities.
+Because of the kernel and driver flexibility inherent in
+BeagleBone Black, new hardware and drivers can
+be integrated rapidly and seamlessly.
+BeagleBone Black open-source LinuxTM computer unleashes innovation I 3
+August 2018--- Page 3 ---Community in action: Cape plug-in boards
+Besides the many commercially available off-the-
+shelf peripheral devices that are compatible with
+the interfaces on BeagleBone Black, a variety of
+plug-in boards – called “capes” – can be deployed
+almost immediately by simply plugging one or more
+capes into one of the board’s expansion headers.
+As many as four capes can be stacked on top of
+each other for even greater capabilities. Prototype
+systems with 3D printers, a DMX lighting controller,
+a Geiger counter, a telerobotic submarine, LCD
+touch screens and other functionality can be up
+and running without spending significant time and
+energy integrating these peripheral devices. These
+capes have given us projects such as a mustache
+camera, LED lights and sounds, tiny computers
+with sensors that fit into the palm of a hand or
+real-life superhero costumes. Of course, there are
+the more serious commercial projects too, such as
+3D printers, underwater autonomous robots, drone
+aircraft, weather stations, intelligent digital signage
+and home automation. More than 30 capes are
+available today, with more to come in the future,
+enabling an even broader range of innovation
+projects.
+The concept of plug-in capes for BeagleBones
+was born out of eagerness. Makers, developers
+and entrepreneurs alike don’t want to wait for
+an extended period of time while prototypes are
+being assembled and built. When a creative idea
+or concept knocks, they want to try it out right
+away and move on to the real innovative portion of
+development. More than 30 capes covering a wide
+range of functionality are currently compatible with
+BeagleBone Black to satisfy the eager nature of
+creative engineers. Details on a few capes and their
+applications are described below.
+BeBoPr 3D printer cape
+The BeBoPr 3D Printer Cape provides all the
+necessary I/O to control a Mendel/Reprap
+3D-printer. The cape contains three analog inputs
+optimized for thermistors, six digital inputs for limit
+switches, and more. All the “hard” real-time control
+runs on a dedicated coprocessor that is part of
+TI’s Sitara AM3359 ARM Cortex-A8 processor on
+BeagleBone Black. The “soft” real-time control runs
+on the Arm processor under Linux.
+Figure 4. BeBoPr 3D printer cape.
+Figure 3. Cape plug-in boards easily expand the capabilities of BeagleBone Black.
+BeagleBone Black open-source LinuxTM computer unleashes innovation I 4
+August 2018--- Page 4 ---Camera cape
+A camera cape avoids plugging a camera interface
+into one of the USB ports and reduces total
+power consumption. Possible applications include
+automatic identification and data capture applications
+such as bar code readers and smart cards; portable
+consumer applications such as smartphones;
+industrial tablet computers; and many others.
+Weather cape
+The BeagleBone Weather Cape provides
+temperature, barometric pressure, humidity and
+ambient light data.
+Interacto robotic or drone cape
+The Interacto robotic cape was one winner of a
+BeagleBoard.org-sponsored cape design contest.
+Interacto provides the basis for robotic or aerial drone
+development. Included is a triple-axis accelerometer,
+gyroscope and magnetometer plus a 30 frames-per-
+second camera with 640 × 480 resolution.
+Geiger cape
+The BeagleBone Geiger Cape – the third winner
+of BeagleBoard.org’s cape contest – has multiple
+Geiger tubes to measure radiation counts from
+background and test sources. Detecting low-level
+radiation is critical in certain industries such as
+security and medical.
+BeagleBoard.org yields innovation
+BeagleBoard.org’s offering of highly flexible and
+expandable open-source development platforms
+and a community committed to mutual collaboration
+can’t help but yield a myriad of exciting systems.
+One example of the projects being developed is the
+OpenROV sub-community within the BeagleBoard.
+org community. OpenROV has focused on robots
+for underwater exploration and adventure. With the
+assistance of the original BeagleBone platform, the
+OpenROV community has developed a low-cost
+remote control submarine that can map caves or
+the floor of the ocean in 3D, collect water samples
+where divers could not reach and other feats yet to
+be determined by the creativity of the community.
+The BeagleBone basis for the OpenROV submarine
+has been supplemented with a common depth
+sensor often found in scuba diver computers and a
+high-definition web video camera.
+Other creative developers in the BeagleBoard.org
+community have decided that bringing about the
+Internet of things is just as interesting as deep-sea
+exploration. Developed on the original BeagleBone,
+Ninja Blocks (http://ninjablocks.com/) feature
+sensors, actuators and other types of capabilities
+that can connect, monitor and control the doors,
+windows or other previously unconnected things
+around the house. The residence becomes a true
+Internet of things.
+Figure 5. The OpenROV submarine. Figure 6. A Ninja Block ready to spring into action.
+BeagleBone Black open-source LinuxTM computer unleashes innovation I 5
+August 2018--- Page 5 ---Another innovative BeagleBone project is the
+Descriptive Camera, which is a entirely new kind
+of camera altogether. Instead of outputting a visual
+image of the subject captured by the camera, it
+prints a textual description of it.
+The BeagleBone projects have practical uses in
+our lives. However, others are just for fun. The
+BeagleStache, for example, is another sort of
+camera. It captures an image of a person, but the
+person appears with a handlebar mustache.
+Figure 7. BeagleStache demo.
+Hilarity typically ensues, of course. Another example
+is the Blitter Bike, a self-contained interactive light
+sculpture that’s towed by a bicycle. The Blitter Bike
+has made appearances at festivals around the world.
+One innovative BeagleBone Black project is
+the SpiderBot, which was manufactured with a
+BeagleBone based 3D printer. This 3D printer is
+built using the BeBoPr Cape, which provides all
+the necessary I/O to control Mendel/Reprap 3D
+printer mechanics. BeagleBone Black provides the
+speed to improve the movement routines of the
+printer, which creates all of the components of the
+dancing SpiderBot robot. Typically, microcontrollers
+are used to control 3D printers. However, the high-
+performance BeagleBone Black running Linux can
+directly interact with web servers like Thingiverse for
+sharing designs. With its 3D graphics coprocessor,
+BeagleBone Black can be used to provide dynamic
+preview perspectives. Further, it can process the
+designs on-board, with no additional computer
+needed, and provide all of the low-level real-time
+controls using the programmable real-time
+units (PRUs).
+The BeagleBone Beer demo helps brew beer by
+controlling a heat exchanger and water pump
+to maintain a constant temperature during the
+fermentation process. During the beer fermentation
+process, it’s necessary to maintain a constant
+temperature to prevent unwanted flavors from
+developing. To maintain a constant temperature, a
+metal coil through which water will run is interested
+into the beer. The running water is circulated through
+a heat exchange in order to cool the water as it
+circulates through the system. Heat is removed from
+the beer via the coil, and then removed from the
+coil via the air-to-liquid heat exchanger. The entire
+system is controlled by BeagleBone Black, which
+takes the temperate of the beer and controls the
+heat exchanger and water pump. Data is logged to
+a MySQL database so that the temperature can be
+tracked online. The target temperature and manual
+overrides can also be controlled online through the
+webserver installed on BeagleBone Black.
+TI has established www.arowboat.org for developers
+of BeagleBoard.org platforms and TI’s Arm processors.
+The site features extensive Android resources, including
+shared source code. With Android, developers can run
+Android games like Fruit Ninja and Angry birds as well
+as other Android applications.
+Spider Bot, the 3D printer, the BeagleBone beer
+demo and the Android games are among the first
+projects to be developed on BeagleBone Black. It
+remains to be seen the amazing innovations that will
+be brought to life on this platform.
+BeagleBone Black open-source LinuxTM computer unleashes innovation I 6
+August 2018--- Page 6 ---Community engagement fosters
+innovation
+The key to maximizing the full potential of
+BeagleBone Black is to tap into the wealth of
+information available on the BeagleBoard.org
+community. The motivation behind BeagleBoard.
+org has always been to empower and encourage
+innovative development by unleashing the
+creativity of designers. This concept has proven
+wildly successful as the community has exploded
+with creative and intelligent designs. Within the
+Beagle-Board.org community, developers are able
+to interact, learn, answer questions, and share
+ideas to solve their problems quickly and enhance
+their creativity. With the open-source platform –
+BeagleBone Black – the community is excited to see
+what new projects are possible.
+If the 50,000 hits per month on its web site are
+any indication, BeagleBoard.org is thriving and has
+become one of the most active and collaborative
+groups in the open-source world. In addition, the
+community has global reach. Regional organizations
+have grown up in Brazil, Japan and Turkey, with
+more on the way.
+Each community fosters the sharing of the latest
+software developments, while hosting live forums
+and online chats for easy collaboration. These
+communities are available to anyone who wants to
+join and take advantage of a strong support system
+where interaction with other developers, learning
+about new trends and the sharing of ideas happen
+every day.
+Since the introduction of BeagleBoard.org to the
+open-source community in 2008, the support
+ecosystem, tools and sense of collaboration
+prevalent in the community have continued to
+expand. Thousands of members, made up of
+engineers from Fortune 100 companies, industry
+leaders, hobbyists and academics, are actively
+involved in BeagleBoard.org.
+Although receives support from TI, by and large
+it is a self-sustaining community whose hardware
+development is funded by distributor pre-orders
+and previous board sales. All BeagleBoard.org
+platforms integrate components that are available
+through distribution in low quantities so that a
+resulting design can be assembled and enhanced by
+practically any manufacturer, from the Kickstarter to
+a hot commercial product.
+BeagleBoard-x15 BeagleBone Black BeagleBone Blue
+Board
+Summary Top preforming open hardware
+ARM-based development board
+Low cost, open source community
+platform with cape expansion and
+1-GHz processor
+Robotics version of BeagleBone
+Black with corresponding
+robotics interfaces
+Processor 2 x 1.5 GHz ARM Cortex-A15 1 GHz ARM Cortex-A8 1 GHz ARM Cortex-A8
+Memory 2 GB DDR3 RAM 512 MB DDR3 RAM 512 MB DDR3 RAM
+Special features Ethernet, USB 3.0, USB 2.0, eSATA,
+HDMI, microSD, stereo support
+USB, Ethernet, HDMI, eMMC on
+board flash storage
+Bluetooth 4.1, BLE, 9 axis IMU, 4
+quadrature encoders
+Price ($U.S.) $259 $55 $79
+Figure 8. The evolution of the BeagleBone ecosystem.
+BeagleBone Black open-source LinuxTM computer unleashes innovation I 7
+August 2018--- Page 7 ---Conclusions
+The innovative approach that was the foundation
+of BeagleBoard.org has been both an educational
+and fun experience for engineers, hobbyists and
+students. Now, BeagleBone Black takes the next
+step, unleashing a new level of creativity and
+breakthrough design by enhancing the possibilities
+with the next level of performance. BeagleBone
+Black removes any impediments to innovation and,
+because of its greater capabilities, it enables a new
+range of exciting applications.
+For more information on BeagleBone Black, go
+to beagleboard.org/black. To learn about the
+BeagleBoard.org community, go to beagleboard.org.
+Important Notice: The products and services of Texas Instruments Incorporated and its subsidiaries described herein are sold subject to TI’s standard terms and
+conditions of sale. Customers are advised to obtain the most current and complete information about TI products and services before placing orders. TI assumes
+no liability for applications assistance, customer’s applications or product designs, software performance, or infringement of patents. The publication of information
+regarding any other company’s products or services does not constitute TI’s approval, warranty or endorsement thereof.
+The platform bar,is a trademark of Texas Instruments. All other trademarks are the property of their respective owners.
+© 2018 Texas Instruments Incorporated SPRY235A--- Page 8 ---IMPORTANT NOTICE FOR TI DESIGN INFORMATION AND RESOURCES
+Texas Instruments Incorporated (‘TI”) technical, application or other design advice, services or information, including, but not limited to,
+reference designs and materials relating to evaluation modules, (collectively, “TI Resources”) are intended to assist designers who are
+developing applications that incorporate TI products; by downloading, accessing or using any particular TI Resource in any way, you
+(individually or, if you are acting on behalf of a company, your company) agree to use it solely for this purpose and subject to the terms of
+this Notice.
+TI’s provision of TI Resources does not expand or otherwise alter TI’s applicable published warranties or warranty disclaimers for TI
+products, and no additional obligations or liabilities arise from TI providing such TI Resources. TI reserves the right to make corrections,
+enhancements, improvements and other changes to its TI Resources.
+You understand and agree that you remain responsible for using your independent analysis, evaluation and judgment in designing your
+applications and that you have full and exclusive responsibility to assure the safety of your applications and compliance of your applications
+(and of all TI products used in or for your applications) with all applicable regulations, laws and other applicable requirements. You
+represent that, with respect to your applications, you have all the necessary expertise to create and implement safeguards that (1)
+anticipate dangerous consequences of failures, (2) monitor failures and their consequences, and (3) lessen the likelihood of failures that
+might cause harm and take appropriate actions. You agree that prior to using or distributing any applications that include TI products, you
+will thoroughly test such applications and the functionality of such TI products as used in such applications. TI has not conducted any
+testing other than that specifically described in the published documentation for a particular TI Resource.
+You are authorized to use, copy and modify any individual TI Resource only in connection with the development of applications that include
+the TI product(s) identified in such TI Resource. NO OTHER LICENSE, EXPRESS OR IMPLIED, BY ESTOPPEL OR OTHERWISE TO
+ANY OTHER TI INTELLECTUAL PROPERTY RIGHT, AND NO LICENSE TO ANY TECHNOLOGY OR INTELLECTUAL PROPERTY
+RIGHT OF TI OR ANY THIRD PARTY IS GRANTED HEREIN, including but not limited to any patent right, copyright, mask work right, or
+other intellectual property right relating to any combination, machine, or process in which TI products or services are used. Information
+regarding or referencing third-party products or services does not constitute a license to use such products or services, or a warranty or
+endorsement thereof. Use of TI Resources may require a license from a third party under the patents or other intellectual property of the
+third party, or a license from TI under the patents or other intellectual property of TI.
+TI RESOURCES ARE PROVIDED “AS IS” AND WITH ALL FAULTS. TI DISCLAIMS ALL OTHER WARRANTIES OR
+REPRESENTATIONS, EXPRESS OR IMPLIED, REGARDING TI RESOURCES OR USE THEREOF, INCLUDING BUT NOT LIMITED TO
+ACCURACY OR COMPLETENESS, TITLE, ANY EPIDEMIC FAILURE WARRANTY AND ANY IMPLIED WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT OF ANY THIRD PARTY INTELLECTUAL
+PROPERTY RIGHTS.
+TI SHALL NOT BE LIABLE FOR AND SHALL NOT DEFEND OR INDEMNIFY YOU AGAINST ANY CLAIM, INCLUDING BUT NOT
+LIMITED TO ANY INFRINGEMENT CLAIM THAT RELATES TO OR IS BASED ON ANY COMBINATION OF PRODUCTS EVEN IF
+DESCRIBED IN TI RESOURCES OR OTHERWISE. IN NO EVENT SHALL TI BE LIABLE FOR ANY ACTUAL, DIRECT, SPECIAL,
+COLLATERAL, INDIRECT, PUNITIVE, INCIDENTAL, CONSEQUENTIAL OR EXEMPLARY DAMAGES IN CONNECTION WITH OR
+ARISING OUT OF TI RESOURCES OR USE THEREOF, AND REGARDLESS OF WHETHER TI HAS BEEN ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGES.
+You agree to fully indemnify TI and its representatives against any damages, costs, losses, and/or liabilities arising out of your non-
+compliance with the terms and provisions of this Notice.
+This Notice applies to TI Resources. Additional terms apply to the use and purchase of certain types of materials, TI products and services.
+These include; without limitation, TI’s standard terms for semiconductor products http://www.ti.com/sc/docs/stdterms.htm), evaluation
+modules, and samples (http://www.ti.com/sc/docs/sampterms.htm).
+Mailing Address: Texas Instruments, Post Office Box 655303, Dallas, Texas 75265
+Copyright © 2018, Texas Instruments Incorporated--- Page 9 ---

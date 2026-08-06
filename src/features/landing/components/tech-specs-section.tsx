@@ -24,11 +24,11 @@ const STEPS = [
   {
     num: '02',
     title: 'Threshold Rules',
-    desc: 'ASHRAE-compliant boundaries',
+    desc: 'Configurable boundaries',
     file: 'config/thresholds.yaml',
     lang: 'yaml',
     code: [
-      { type: 'comment', text: '# ASHRAE A1 class envelope' },
+      { type: 'comment', text: '# Threshold envelope configuration' },
       { type: 'plain', text: 'thresholds:' },
       { type: 'plain', text: '  temperature:' },
       { type: 'prop', key: '    warning_high', val: '27.0°C' },
@@ -79,7 +79,7 @@ const STEPS = [
       { type: 'output', text: '  Validating thresholds...' },
       { type: 'gap' },
       { type: 'success', text: '✓ All sensors responding' },
-      { type: 'success', text: '✓ Thresholds within ASHRAE A1' },
+      { type: 'success', text: '✓ Thresholds within configured envelope' },
       { type: 'output', text: '  System commissioned. Monitoring active.' },
     ],
   },
