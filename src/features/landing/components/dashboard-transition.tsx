@@ -1,4 +1,5 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback } from 'react';
+
 
 /**
  * Dashboard transition component — renders a stylized preview
@@ -13,7 +14,7 @@ export function DashboardTransition() {
 
     // After the transition animation completes, navigate to the dashboard
     setTimeout(() => {
-      window.location.href = '/dashboard'
+      window.location.href = '/data-centers/dashboard'
     }, 900)
   }, [])
 
