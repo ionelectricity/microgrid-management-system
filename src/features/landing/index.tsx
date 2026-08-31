@@ -827,7 +827,7 @@ export default function LandingPage() {
               },
               {
                 label: 'DC: Digital Current',
-                href: 'https://semitronica.pt/dc',
+                href: 'https://dc.semitronica.pt/',
               },
               {
                 label: 'IoT R&D Program',
