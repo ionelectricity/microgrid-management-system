@@ -1,44 +1,42 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback } from 'react'
+import { useNavigate } from '@tanstack/react-router'
 
+// 1. IMPORT THIS
 
-/**
- * Dashboard transition component — renders a stylized preview
- * of the dashboard that triggers a cinematic zoom/blur transition
- * into the real authenticated dashboard on click.
- */
 export function DashboardTransition() {
   const [transitioning, setTransitioning] = useState(false)
+  const navigate = useNavigate() // 2. INITIALIZE THE HOOK
 
   const handleInitialize = useCallback(() => {
     setTransitioning(true)
 
     // After the transition animation completes, navigate to the dashboard
     setTimeout(() => {
-      window.location.href = '/data-centers/dashboard'
+      navigate({ to: '/dashboard' }) // 3. USE THE ROUTER INSTEAD OF WINDOW.LOCATION
     }, 900)
-  }, [])
+  }, [navigate])
 
   return (
     <section
       id='interface'
-      className='relative py-32 px-6 md:px-12 lg:px-20 border-t border-border/30 overflow-hidden'
+      className='relative overflow-hidden border-t border-border/30 px-6 py-32 md:px-12 lg:px-20'
     >
       {/* Background glow */}
       <div
-        className='absolute inset-0 pointer-events-none'
+        className='pointer-events-none absolute inset-0'
         style={{
           background:
             'radial-gradient(ellipse 80% 50% at 50% 100%, hsl(var(--primary) / 0.05), transparent 70%)',
         }}
       />
 
-      <div className='relative z-10 max-w-4xl mx-auto text-center'>
-        <h2 className='text-4xl md:text-5xl lg:text-6xl font-light tracking-tight leading-[1.05] mb-6'>
+      <div className='relative z-10 mx-auto max-w-4xl text-center'>
+        <h2 className='mb-6 text-4xl font-light leading-[1.05] tracking-tight md:text-5xl lg:text-6xl'>
           Access the monitoring
           <br />
           interface.
         </h2>
-        <p className='text-sm text-foreground/45 leading-relaxed mb-10 max-w-lg mx-auto'>
+        <p className='mx-auto mb-10 max-w-lg text-sm leading-relaxed text-foreground/45'>
           The Digital Current Environment Monitoring System provides rack-level
           across all monitored zones. Temperature, humidity, power, and access
           data — consolidated into a single operational view.
@@ -46,7 +44,7 @@ export function DashboardTransition() {
 
         {/* Dashboard preview card */}
         <div
-          className='relative rounded-2xl border border-border/30 overflow-hidden mb-10 mx-auto max-w-3xl group cursor-pointer'
+          className='group relative mx-auto mb-10 max-w-3xl cursor-pointer overflow-hidden rounded-2xl border border-border/30'
           onClick={handleInitialize}
           style={{
             background: 'hsl(var(--card))',
@@ -60,21 +58,21 @@ export function DashboardTransition() {
           }}
         >
           {/* Mock titlebar */}
-          <div className='flex items-center px-4 py-3 border-b border-border/30 bg-card/80'>
+          <div className='flex items-center border-b border-border/30 bg-card/80 px-4 py-3'>
             <div className='flex gap-1.5'>
-              <span className='w-2.5 h-2.5 rounded-full bg-red-400/60' />
-              <span className='w-2.5 h-2.5 rounded-full bg-yellow-400/60' />
-              <span className='w-2.5 h-2.5 rounded-full bg-green-400/60' />
+              <span className='h-2.5 w-2.5 rounded-full bg-red-400/60' />
+              <span className='h-2.5 w-2.5 rounded-full bg-yellow-400/60' />
+              <span className='h-2.5 w-2.5 rounded-full bg-green-400/60' />
             </div>
-            <span className='mx-auto text-[10px] tracking-[0.18em] text-foreground/28 font-mono'>
+            <span className='text-foreground/28 mx-auto font-mono text-[10px] tracking-[0.18em]'>
               digital-current / dashboard — main
             </span>
             <div className='flex items-center gap-2'>
-              <span className='relative inline-flex w-[7px] h-[7px]'>
-                <span className='absolute inset-0 rounded-full bg-emerald-500 opacity-40 animate-ping' />
-                <span className='rounded-full w-full h-full bg-emerald-500' />
+              <span className='relative inline-flex h-[7px] w-[7px]'>
+                <span className='absolute inset-0 animate-ping rounded-full bg-emerald-500 opacity-40' />
+                <span className='h-full w-full rounded-full bg-emerald-500' />
               </span>
-              <span className='text-[8px] text-emerald-600/80 tracking-[0.16em] font-mono'>
+              <span className='font-mono text-[8px] tracking-[0.16em] text-emerald-600/80'>
                 ALL SENSORS NOMINAL
               </span>
             </div>
@@ -82,7 +80,7 @@ export function DashboardTransition() {
 
           {/* Mock dashboard content */}
           <div className='p-6'>
-            <div className='grid grid-cols-4 gap-3 mb-4'>
+            <div className='mb-4 grid grid-cols-4 gap-3'>
               {[
                 { label: 'Cold Aisle', value: '22.4°C', sub: 'Nominal' },
                 { label: 'Hot Aisle', value: '28.1°C', sub: 'Nominal' },
@@ -91,15 +89,15 @@ export function DashboardTransition() {
               ].map((m) => (
                 <div
                   key={m.label}
-                  className='rounded-xl border border-border/20 p-3 bg-background/50'
+                  className='rounded-xl border border-border/20 bg-background/50 p-3'
                 >
-                  <div className='text-[8px] tracking-widest text-foreground/30 uppercase mb-1 font-mono'>
+                  <div className='mb-1 font-mono text-[8px] uppercase tracking-widest text-foreground/30'>
                     {m.label}
                   </div>
-                  <div className='text-lg font-light text-foreground/80 font-mono mb-0.5'>
+                  <div className='mb-0.5 font-mono text-lg font-light text-foreground/80'>
                     {m.value}
                   </div>
-                  <div className='text-[8px] text-emerald-600/60 font-mono'>
+                  <div className='font-mono text-[8px] text-emerald-600/60'>
                     {m.sub}
                   </div>
                 </div>
@@ -107,7 +105,7 @@ export function DashboardTransition() {
             </div>
 
             {/* Mock chart area */}
-            <div className='rounded-xl border border-border/20 p-4 bg-background/50 h-32 flex items-end gap-1'>
+            <div className='flex h-32 items-end gap-1 rounded-xl border border-border/20 bg-background/50 p-4'>
               {Array.from({ length: 24 }, (_, i) => {
                 const h = 15 + Math.sin(i * 0.5) * 40 + Math.random() * 20
                 return (
@@ -122,8 +120,8 @@ export function DashboardTransition() {
           </div>
 
           {/* Hover overlay */}
-          <div className='absolute inset-0 bg-foreground/[0.02] opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center'>
-            <div className='px-8 py-3 rounded-xl bg-foreground/90 text-background text-sm tracking-widest font-medium'>
+          <div className='absolute inset-0 flex items-center justify-center bg-foreground/[0.02] opacity-0 transition-opacity duration-300 group-hover:opacity-100'>
+            <div className='rounded-xl bg-foreground/90 px-8 py-3 text-sm font-medium tracking-widest text-background'>
               INITIALIZE INTERFACE
             </div>
           </div>
@@ -133,7 +131,7 @@ export function DashboardTransition() {
         <button
           onClick={handleInitialize}
           disabled={transitioning}
-          className='px-10 py-4 bg-foreground text-background text-sm rounded-xl hover:bg-foreground/80 transition-all duration-200 tracking-widest font-medium disabled:opacity-50'
+          className='rounded-xl bg-foreground px-10 py-4 text-sm font-medium tracking-widest text-background transition-all duration-200 hover:bg-foreground/80 disabled:opacity-50'
         >
           {transitioning ? 'INITIALIZING...' : 'INITIALIZE INTERFACE'}
         </button>
