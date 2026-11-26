@@ -59,36 +59,35 @@ export function RevealText({
 
   return (
     <div ref={ref} style={{ display: 'block', overflow: 'hidden' }}>
-    {/* @ts-ignore — dynamic tag */}
-    <Tag
-      className={className}
-      style={{ display: 'block', overflow: 'hidden' }}
-    >
-      {words.map(({ word, index }) => {
-        if (word === '\n') return <br key={`br-${index}`} />
+      <Tag
+        className={className}
+        style={{ display: 'block', overflow: 'hidden' }}
+      >
+        {words.map(({ word, index }) => {
+          if (word === '\n') return <br key={`br-${index}`} />
 
-        const wordDelay = delay + index * stagger
+          const wordDelay = delay + index * stagger
 
-        return (
-          <span
-            key={index}
-            style={{
-              display: 'inline-block',
-              opacity: visible ? 1 : 0,
-              filter: visible ? 'blur(0px)' : 'blur(8px)',
-              transform: visible ? 'translateY(0)' : 'translateY(12px)',
-              transition: visible
-                ? `opacity ${duration}ms cubic-bezier(0.16,1,0.3,1) ${wordDelay}ms,
+          return (
+            <span
+              key={index}
+              style={{
+                display: 'inline-block',
+                opacity: visible ? 1 : 0,
+                filter: visible ? 'blur(0px)' : 'blur(8px)',
+                transform: visible ? 'translateY(0)' : 'translateY(12px)',
+                transition: visible
+                  ? `opacity ${duration}ms cubic-bezier(0.16,1,0.3,1) ${wordDelay}ms,
                    filter  ${duration}ms cubic-bezier(0.16,1,0.3,1) ${wordDelay}ms,
                    transform ${duration}ms cubic-bezier(0.16,1,0.3,1) ${wordDelay}ms`
-                : 'none',
-            }}
-          >
-            {word}
-          </span>
-        )
-      })}
-    </Tag>
+                  : 'none',
+              }}
+            >
+              {word}
+            </span>
+          )
+        })}
+      </Tag>
     </div>
   )
 }

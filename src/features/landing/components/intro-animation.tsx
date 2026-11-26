@@ -1,6 +1,22 @@
 import { useEffect, useState, useCallback } from 'react'
 
-const LETTERS = ['D', 'i', 'g', 'i', 't', 'a', 'l', ' ', 'C', 'u', 'r', 'r', 'e', 'n', 't']
+const LETTERS = [
+  'D',
+  'i',
+  'g',
+  'i',
+  't',
+  'a',
+  'l',
+  ' ',
+  'C',
+  'u',
+  'r',
+  'r',
+  'e',
+  'n',
+  't',
+]
 
 const LETTER_IN_STAGGER = 50
 const LETTER_IN_DUR = 600
@@ -13,10 +29,12 @@ const LETTER_OUT_DUR = 400
 
 const CURTAIN_DELAY = LETTERS_IN_TOTAL + 100
 const CURTAIN_DURATION = 1300
-const ANIM_TOTAL = CURTAIN_DELAY + LETTER_OUT_STAGGER * (LETTERS.length - 1) + LETTER_OUT_DUR + 1400
+const ANIM_TOTAL =
+  CURTAIN_DELAY +
+  LETTER_OUT_STAGGER * (LETTERS.length - 1) +
+  LETTER_OUT_DUR +
+  1400
 
-// Exported: moment the curtain finishes retracting
-export const INTRO_DURATION_MS = CURTAIN_DELAY + CURTAIN_DURATION
 // Exported: ms before curtain fully done to start hero animations
 export const HERO_REVEAL_MS = CURTAIN_DELAY + CURTAIN_DURATION - 150
 
@@ -48,7 +66,7 @@ export function IntroAnimation({ onDone }: { onDone: () => void }) {
 
   return (
     <div
-      className='fixed inset-0 z-[100] pointer-events-none'
+      className='pointer-events-none fixed inset-0 z-[100]'
       aria-hidden='true'
     >
       {/* Gradient curtain — retracts upward */}
@@ -95,7 +113,7 @@ export function IntroAnimation({ onDone }: { onDone: () => void }) {
             return (
               <span
                 key={i}
-                className='font-ibm-plex font-bold leading-none select-none'
+                className='select-none font-ibm-plex font-bold leading-none'
                 style={{
                   fontSize: `calc((100vw - 64px) / ${LETTERS.length * 0.75})`,
                   letterSpacing: '0.05em',
