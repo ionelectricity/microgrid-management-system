@@ -50,7 +50,7 @@ const OFFSET_STEP = 8
 
 function Tag({ children }: { children: React.ReactNode }) {
   return (
-    <span className='inline-flex items-center px-3 py-1 rounded-full text-[11px] tracking-widest font-sans text-foreground/40 bg-foreground/[0.04]'>
+    <span className='inline-flex items-center rounded-full bg-foreground/[0.04] px-3 py-1 font-sans text-[11px] tracking-widest text-foreground/40'>
       {children}
     </span>
   )
@@ -107,19 +107,18 @@ export function StackingCards() {
               style={{
                 transform: `scale(${scale}) translateY(${translateY}px)`,
                 transformOrigin: 'top center',
-                transition:
-                  'transform 0.3s cubic-bezier(0.16,1,0.3,1)',
+                transition: 'transform 0.3s cubic-bezier(0.16,1,0.3,1)',
                 willChange: 'transform',
               }}
             >
-              <div className='group relative bg-card rounded-2xl border border-border/30 overflow-hidden cursor-pointer'>
+              <div className='group relative cursor-pointer overflow-hidden rounded-2xl border border-border/30 bg-card'>
                 {/* ── MOBILE: image top, fades out at bottom ── */}
                 {sub.img && (
-                  <div className='relative w-full h-52 pointer-events-none md:hidden'>
+                  <div className='pointer-events-none relative h-52 w-full md:hidden'>
                     <img
                       src={sub.img}
                       alt={sub.label}
-                      className='absolute inset-0 w-full h-full object-cover object-center'
+                      className='absolute inset-0 h-full w-full object-cover object-center'
                       style={{
                         maskImage:
                           'linear-gradient(to bottom, black 0%, black 35%, transparent 85%)',
@@ -132,11 +131,11 @@ export function StackingCards() {
 
                 {/* ── DESKTOP: image right, fades out at left ── */}
                 {sub.img && (
-                  <div className='hidden md:block absolute inset-y-0 right-0 w-1/2 pointer-events-none'>
+                  <div className='pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 md:block'>
                     <img
                       src={sub.img}
                       alt={sub.label}
-                      className='w-full h-full object-cover object-center'
+                      className='h-full w-full object-cover object-center'
                     />
                     <div
                       className='absolute inset-0'
@@ -151,23 +150,19 @@ export function StackingCards() {
                 {/* Text content */}
                 <div className='relative z-10 p-8'>
                   <div className='md:max-w-[60%]'>
-                    <div className='flex items-start justify-between mb-6'>
+                    <div className='mb-6 flex items-start justify-between'>
                       <Tag>{sub.label}</Tag>
                     </div>
-                    <h3 className='text-xl font-light mb-3'>
-                      {sub.title}
-                    </h3>
-                    <p className='text-sm text-foreground/45 leading-relaxed mb-8'>
+                    <h3 className='mb-3 text-xl font-light'>{sub.title}</h3>
+                    <p className='mb-8 text-sm leading-relaxed text-foreground/45'>
                       {sub.desc}
                     </p>
                   </div>
-                  <div className='flex gap-8 pt-6 border-t border-border/30'>
+                  <div className='flex gap-8 border-t border-border/30 pt-6'>
                     {sub.stats.map((s) => (
                       <div key={s.l}>
-                        <div className='text-2xl font-light'>
-                          {s.v}
-                        </div>
-                        <div className='text-[11px] text-foreground/35 tracking-widest mt-0.5'>
+                        <div className='text-2xl font-light'>{s.v}</div>
+                        <div className='mt-0.5 text-[11px] tracking-widest text-foreground/35'>
                           {s.l}
                         </div>
                       </div>

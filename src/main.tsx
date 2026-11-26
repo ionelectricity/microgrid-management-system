@@ -1,17 +1,20 @@
-import { StrictMode } from 'react';
-import ReactDOM from 'react-dom/client';
-import { AxiosError } from 'axios';
-import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { RouterProvider, createRouter } from '@tanstack/react-router';
-import { useAuthStore } from '@/stores/authStore';
-import { handleServerError } from '@/utils/handle-server-error';
-import { toast } from '@/hooks/use-toast';
-import { FontProvider } from './context/font-context';
-import { ThemeProvider } from './context/theme-context';
-import './index.css';
+import { StrictMode } from 'react'
+import ReactDOM from 'react-dom/client'
+import { AxiosError } from 'axios'
+import {
+  QueryCache,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query'
+import { RouterProvider, createRouter } from '@tanstack/react-router'
+import { useAuthStore } from '@/stores/authStore'
+import { handleServerError } from '@/utils/handle-server-error'
+import { toast } from '@/hooks/use-toast'
+import { FontProvider } from './context/font-context'
+import { ThemeProvider } from './context/theme-context'
+import './index.css'
 // Generated Routes
-import { routeTree } from './routeTree.gen';
-
+import { routeTree } from './routeTree.gen'
 
 const queryClient = new QueryClient({
   defaultOptions: {

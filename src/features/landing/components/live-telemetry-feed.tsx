@@ -50,7 +50,8 @@ type SensorRow = {
 }
 
 function randomRow(key: number): SensorRow {
-  const sensorType = SENSOR_NAMES[Math.floor(Math.random() * SENSOR_NAMES.length)]
+  const sensorType =
+    SENSOR_NAMES[Math.floor(Math.random() * SENSOR_NAMES.length)]
   let value = ''
   if (sensorType.startsWith('temp')) {
     value = `${(18 + Math.random() * 14).toFixed(1)}°C`
@@ -106,12 +107,60 @@ function ValueBar({ value }: { value: string }) {
 }
 
 const SEED_ROWS: SensorRow[] = [
-  { id: 'A1B2C3', name: 'temp-rack-A1', reading: 'Cold aisle inlet — rack row A', zone: 'zone-1', status: STATUSES[0], value: '22.4°C', key: 0 },
-  { id: 'D4E5F6', name: 'hum-zone-B2', reading: 'Humidity probe — zone 2 east wall', zone: 'zone-2', status: STATUSES[0], value: '48% RH', key: 1 },
-  { id: 'G7H8I9', name: 'pwr-pdu-C3', reading: 'PDU-3A branch circuit 12 load', zone: 'zone-3', status: STATUSES[3], value: '3.21 kW', key: 2 },
-  { id: 'J0K1L2', name: 'temp-inlet-D4', reading: 'Under-floor plenum temperature', zone: 'zone-1', status: STATUSES[0], value: '19.8°C', key: 3 },
-  { id: 'M3N4O5', name: 'pres-diff-E5', reading: 'Differential pressure across containment', zone: 'zone-2', status: STATUSES[0], value: '0.045" WC', key: 4 },
-  { id: 'P6Q7R8', name: 'temp-exhaust-I9', reading: 'Hot aisle exhaust — rack row B', zone: 'zone-4', status: STATUSES[4], value: '29.1°C', key: 5 },
+  {
+    id: 'A1B2C3',
+    name: 'temp-rack-A1',
+    reading: 'Cold aisle inlet — rack row A',
+    zone: 'zone-1',
+    status: STATUSES[0],
+    value: '22.4°C',
+    key: 0,
+  },
+  {
+    id: 'D4E5F6',
+    name: 'hum-zone-B2',
+    reading: 'Humidity probe — zone 2 east wall',
+    zone: 'zone-2',
+    status: STATUSES[0],
+    value: '48% RH',
+    key: 1,
+  },
+  {
+    id: 'G7H8I9',
+    name: 'pwr-pdu-C3',
+    reading: 'PDU-3A branch circuit 12 load',
+    zone: 'zone-3',
+    status: STATUSES[3],
+    value: '3.21 kW',
+    key: 2,
+  },
+  {
+    id: 'J0K1L2',
+    name: 'temp-inlet-D4',
+    reading: 'Under-floor plenum temperature',
+    zone: 'zone-1',
+    status: STATUSES[0],
+    value: '19.8°C',
+    key: 3,
+  },
+  {
+    id: 'M3N4O5',
+    name: 'pres-diff-E5',
+    reading: 'Differential pressure across containment',
+    zone: 'zone-2',
+    status: STATUSES[0],
+    value: '0.045" WC',
+    key: 4,
+  },
+  {
+    id: 'P6Q7R8',
+    name: 'temp-exhaust-I9',
+    reading: 'Hot aisle exhaust — rack row B',
+    zone: 'zone-4',
+    status: STATUSES[4],
+    value: '29.1°C',
+    key: 5,
+  },
 ]
 
 export function LiveTelemetryFeed() {
@@ -129,7 +178,7 @@ export function LiveTelemetryFeed() {
   }, [])
 
   return (
-    <div className='rounded-2xl border border-border/30 overflow-hidden bg-card/70'>
+    <div className='overflow-hidden rounded-2xl border border-border/30 bg-card/70'>
       {/* Table header */}
       <div
         style={{
@@ -143,7 +192,7 @@ export function LiveTelemetryFeed() {
         {['SENSOR', 'READING', 'ZONE', 'STATUS'].map((h) => (
           <span
             key={h}
-            className='text-[8px] tracking-[0.16em] text-foreground/30 font-mono'
+            className='font-mono text-[8px] tracking-[0.16em] text-foreground/30'
           >
             {h}
           </span>
@@ -170,24 +219,24 @@ export function LiveTelemetryFeed() {
           >
             {/* Sensor */}
             <div>
-              <div className='text-[9px] font-mono text-foreground/65 mb-[1px]'>
+              <div className='mb-[1px] font-mono text-[9px] text-foreground/65'>
                 {row.name}
               </div>
-              <div className='text-[7.5px] font-mono text-foreground/25'>
+              <div className='font-mono text-[7.5px] text-foreground/25'>
                 #{row.id}
               </div>
             </div>
 
             {/* Reading + value */}
             <div style={{ minWidth: 0 }}>
-              <div className='text-[9px] text-foreground/50 leading-tight mb-[5px] overflow-hidden text-ellipsis whitespace-nowrap'>
+              <div className='mb-[5px] overflow-hidden text-ellipsis whitespace-nowrap text-[9px] leading-tight text-foreground/50'>
                 {row.reading}
               </div>
               <ValueBar value={row.value} />
             </div>
 
             {/* Zone */}
-            <div className='text-[8px] font-mono text-foreground/30'>
+            <div className='font-mono text-[8px] text-foreground/30'>
               {row.zone}
             </div>
 
@@ -210,7 +259,7 @@ export function LiveTelemetryFeed() {
                   flexShrink: 0,
                 }}
               />
-              <span className='text-[8px] font-mono text-foreground/35'>
+              <span className='font-mono text-[8px] text-foreground/35'>
                 {row.status.label}
               </span>
             </div>

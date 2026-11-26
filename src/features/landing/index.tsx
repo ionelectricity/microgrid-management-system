@@ -1,18 +1,15 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react'
-import {
-  IntroAnimation,
-  HERO_REVEAL_MS,
-} from './components/intro-animation'
-import { PixelIcon } from './components/pixel-icon'
+import { DashboardTransition } from './components/dashboard-transition'
+import { IntroAnimation, HERO_REVEAL_MS } from './components/intro-animation'
+import { LandingNav } from './components/landing-nav'
 import {
   LiveTelemetryFeed,
   LiveSensorCounter,
 } from './components/live-telemetry-feed'
+import { PixelIcon } from './components/pixel-icon'
 import { RevealText } from './components/reveal-text'
 import { StackingCards } from './components/stacking-cards'
-import { LandingNav } from './components/landing-nav'
 import { TechSpecsSection } from './components/tech-specs-section'
-import { DashboardTransition } from './components/dashboard-transition'
 
 // ─── Intersection Observer hook ──────────────────────────────────────────────
 function useInView(threshold = 0.15) {
@@ -33,7 +30,6 @@ function useInView(threshold = 0.15) {
   return { ref, inView }
 }
 
-
 // ─── Bento card ──────────────────────────────────────────────────────────────
 function BentoCard({
   children,
@@ -48,7 +44,7 @@ function BentoCard({
   return (
     <div
       ref={ref}
-      className={`group relative rounded-2xl border border-border/30 bg-card overflow-hidden transition-all duration-700 hover:border-border/60 hover:bg-card/90 ${className}`}
+      className={`group relative overflow-hidden rounded-2xl border border-border/30 bg-card transition-all duration-700 hover:border-border/60 hover:bg-card/90 ${className}`}
       style={{
         opacity: inView ? 1 : 0,
         transform: inView ? 'translateY(0)' : 'translateY(28px)',
@@ -57,7 +53,7 @@ function BentoCard({
     >
       {/* Hover glow spot */}
       <div
-        className='pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500'
+        className='pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100'
         style={{
           background:
             'radial-gradient(400px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), hsl(var(--foreground) / 0.03), transparent 60%)',
@@ -71,7 +67,7 @@ function BentoCard({
 // ─── Pill tag ─────────────────────────────────────────────────────────────────
 function Tag({ children }: { children: React.ReactNode }) {
   return (
-    <span className='inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] tracking-widest font-sans text-foreground/40 bg-foreground/[0.04]'>
+    <span className='inline-flex items-center gap-1.5 rounded-full bg-foreground/[0.04] px-3 py-1 font-sans text-[11px] tracking-widest text-foreground/40'>
       {children}
     </span>
   )
@@ -98,7 +94,7 @@ export default function LandingPage() {
   }
 
   return (
-    <div className='landing-light bg-background text-foreground min-h-screen font-ibm-plex antialiased'>
+    <div className='landing-light min-h-screen bg-background font-ibm-plex text-foreground antialiased'>
       {/* ── INTRO ANIMATION ───────────────────────────────────────────────── */}
       <IntroAnimation onDone={handleIntroDone} />
 
@@ -113,18 +109,17 @@ export default function LandingPage() {
           loop
           muted
           playsInline
-          className='absolute inset-0 w-full h-full object-cover z-0'
+          className='absolute inset-0 z-0 h-full w-full object-cover'
           src='https://hebbkx1anhila5yf.public.blob.vercel-storage.com/agentic-hero-9yW3wnTNMfn2U6lsVhTTZSJFEvAoSj.mp4'
           style={{
             transform: videoReady ? 'scale(1.05)' : 'scale(0.85)',
-            transition:
-              'transform 2s cubic-bezier(0.16, 1, 0.3, 1)',
+            transition: 'transform 2s cubic-bezier(0.16, 1, 0.3, 1)',
           }}
         />
 
         {/* Progressive blur + gradient from bottom */}
         <div
-          className='absolute inset-x-0 bottom-0 z-10 pointer-events-none'
+          className='pointer-events-none absolute inset-x-0 bottom-0 z-10'
           style={{
             height: '65%',
             background:
@@ -132,37 +127,34 @@ export default function LandingPage() {
           }}
         />
         <div
-          className='absolute inset-x-0 bottom-0 z-10 pointer-events-none'
+          className='pointer-events-none absolute inset-x-0 bottom-0 z-10'
           style={{
             height: '20%',
             backdropFilter: 'blur(12px)',
             WebkitBackdropFilter: 'blur(12px)',
-            maskImage:
-              'linear-gradient(to top, black 0%, transparent 100%)',
+            maskImage: 'linear-gradient(to top, black 0%, transparent 100%)',
             WebkitMaskImage:
               'linear-gradient(to top, black 0%, transparent 100%)',
           }}
         />
         <div
-          className='absolute inset-x-0 bottom-0 z-10 pointer-events-none'
+          className='pointer-events-none absolute inset-x-0 bottom-0 z-10'
           style={{
             height: '38%',
             backdropFilter: 'blur(6px)',
             WebkitBackdropFilter: 'blur(6px)',
-            maskImage:
-              'linear-gradient(to top, black 0%, transparent 100%)',
+            maskImage: 'linear-gradient(to top, black 0%, transparent 100%)',
             WebkitMaskImage:
               'linear-gradient(to top, black 0%, transparent 100%)',
           }}
         />
         <div
-          className='absolute inset-x-0 bottom-0 z-10 pointer-events-none'
+          className='pointer-events-none absolute inset-x-0 bottom-0 z-10'
           style={{
             height: '55%',
             backdropFilter: 'blur(2px)',
             WebkitBackdropFilter: 'blur(2px)',
-            maskImage:
-              'linear-gradient(to top, black 0%, transparent 100%)',
+            maskImage: 'linear-gradient(to top, black 0%, transparent 100%)',
             WebkitMaskImage:
               'linear-gradient(to top, black 0%, transparent 100%)',
           }}
@@ -171,16 +163,14 @@ export default function LandingPage() {
         <div className='h-20' />
 
         {/* Title + metrics */}
-        <div className='absolute inset-x-0 bottom-0 z-30 flex flex-col px-6 md:px-12 pb-12 max-w-3xl'>
+        <div className='absolute inset-x-0 bottom-0 z-30 flex max-w-3xl flex-col px-6 pb-12 md:px-12'>
           <h1
-            className='text-6xl sm:text-7xl md:text-8xl font-light leading-[1.0] tracking-tight mb-10'
+            className='mb-10 text-6xl font-light leading-[1.0] tracking-tight sm:text-7xl md:text-8xl'
             style={{
               fontFamily: '"IBM Plex Sans", sans-serif',
               opacity: heroReady ? 1 : 0,
               filter: heroReady ? 'blur(0px)' : 'blur(24px)',
-              transform: heroReady
-                ? 'translateY(0px)'
-                : 'translateY(32px)',
+              transform: heroReady ? 'translateY(0px)' : 'translateY(32px)',
               transition:
                 'opacity 1s cubic-bezier(0.16,1,0.3,1) 0ms, filter 1s cubic-bezier(0.16,1,0.3,1) 0ms, transform 1s cubic-bezier(0.16,1,0.3,1) 0ms',
             }}
@@ -202,17 +192,13 @@ export default function LandingPage() {
                 key={i}
                 style={{
                   opacity: heroReady ? 1 : 0,
-                  filter: heroReady
-                    ? 'blur(0px)'
-                    : 'blur(16px)',
-                  transform: heroReady
-                    ? 'translateY(0px)'
-                    : 'translateY(20px)',
+                  filter: heroReady ? 'blur(0px)' : 'blur(16px)',
+                  transform: heroReady ? 'translateY(0px)' : 'translateY(20px)',
                   transition: `opacity 0.8s cubic-bezier(0.16,1,0.3,1) ${120 + i * 80}ms, filter 0.8s cubic-bezier(0.16,1,0.3,1) ${120 + i * 80}ms, transform 0.8s cubic-bezier(0.16,1,0.3,1) ${120 + i * 80}ms`,
                 }}
               >
                 <div
-                  className='text-3xl sm:text-4xl font-light tracking-tight'
+                  className='text-3xl font-light tracking-tight sm:text-4xl'
                   style={{
                     fontFamily: '"IBM Plex Sans", sans-serif',
                   }}
@@ -220,7 +206,7 @@ export default function LandingPage() {
                   {stat.value}
                 </div>
                 <div
-                  className='text-xs text-foreground/40 tracking-widest uppercase mt-1'
+                  className='mt-1 text-xs uppercase tracking-widest text-foreground/40'
                   style={{
                     fontFamily: '"IBM Plex Sans", sans-serif',
                   }}
@@ -234,29 +220,29 @@ export default function LandingPage() {
       </section>
 
       {/* ── PLATFORM OVERVIEW (bento) ──────────────────────────────────────── */}
-      <section id='sensors' className='py-32 px-6 md:px-12 lg:px-20'>
-        <div className='max-w-6xl mx-auto'>
+      <section id='sensors' className='px-6 py-32 md:px-12 lg:px-20'>
+        <div className='mx-auto max-w-6xl'>
           <div className='mb-16'>
             <PixelIcon type='sensors' size={40} />
             <div className='mt-4'>
               <Tag>SENSOR PLATFORM</Tag>
             </div>
-            <RevealText className='mt-5 text-4xl md:text-5xl lg:text-6xl font-light tracking-tight leading-[1.05]'>
+            <RevealText className='mt-5 text-4xl font-light leading-[1.05] tracking-tight md:text-5xl lg:text-6xl'>
               {'Rack-level visibility\nacross every zone.'}
             </RevealText>
           </div>
 
           <div
-            className='grid grid-cols-12 grid-rows-auto gap-3'
+            className='grid-rows-auto grid grid-cols-12 gap-3'
             onMouseMove={handleMouse}
           >
             {/* Big top card */}
             <BentoCard
-              className='col-span-12 p-8 min-h-[200px] flex flex-col justify-between relative overflow-hidden'
+              className='relative col-span-12 flex min-h-[200px] flex-col justify-between overflow-hidden p-8'
               delay={0}
             >
               <div className='relative z-10'>
-                <div className='w-10 h-10 rounded-xl border border-border/40 bg-card/60 flex items-center justify-center mb-6'>
+                <div className='mb-6 flex h-10 w-10 items-center justify-center rounded-xl border border-border/40 bg-card/60'>
                   <svg
                     width='18'
                     height='18'
@@ -270,21 +256,24 @@ export default function LandingPage() {
                     <path d='m4.93 4.93 2.12 2.12M16.95 16.95l2.12 2.12M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12' />
                   </svg>
                 </div>
-                <h3 className='text-xl font-light mb-3'>
+                <h3 className='mb-3 text-xl font-light'>
                   Sensor Array Management
                 </h3>
-                <p className='text-sm text-foreground/45 leading-relaxed max-w-sm'>
-                  Centralised registration of temperature, humidity, differential pressure, and power sensors across all rack positions. Modbus TCP/RTU and BACnet auto-discovery with configurable polling intervals.
+                <p className='max-w-sm text-sm leading-relaxed text-foreground/45'>
+                  Centralised registration of temperature, humidity,
+                  differential pressure, and power sensors across all rack
+                  positions. Modbus TCP/RTU and BACnet auto-discovery with
+                  configurable polling intervals.
                 </p>
               </div>
             </BentoCard>
 
             {/* Bottom row */}
             <BentoCard
-              className='col-span-12 md:col-span-4 p-8 min-h-[200px]'
+              className='col-span-12 min-h-[200px] p-8 md:col-span-4'
               delay={120}
             >
-              <div className='w-10 h-10 rounded-xl border border-border/40 flex items-center justify-center mb-5'>
+              <div className='mb-5 flex h-10 w-10 items-center justify-center rounded-xl border border-border/40'>
                 <svg
                   width='18'
                   height='18'
@@ -296,19 +285,18 @@ export default function LandingPage() {
                   <polyline points='22 12 18 12 15 21 9 3 6 12 2 12' />
                 </svg>
               </div>
-              <h3 className='text-lg font-light mb-2'>
-                Threshold Auditing
-              </h3>
-              <p className='text-sm text-foreground/45 leading-relaxed'>
-                Configurable threshold enforcement with full audit trail. Every breach logged with timestamp, duration, and zone context.
+              <h3 className='mb-2 text-lg font-light'>Threshold Auditing</h3>
+              <p className='text-sm leading-relaxed text-foreground/45'>
+                Configurable threshold enforcement with full audit trail. Every
+                breach logged with timestamp, duration, and zone context.
               </p>
             </BentoCard>
 
             <BentoCard
-              className='col-span-12 md:col-span-4 p-8 min-h-[200px]'
+              className='col-span-12 min-h-[200px] p-8 md:col-span-4'
               delay={160}
             >
-              <div className='w-10 h-10 rounded-xl border border-border/40 flex items-center justify-center mb-5'>
+              <div className='mb-5 flex h-10 w-10 items-center justify-center rounded-xl border border-border/40'>
                 <svg
                   width='18'
                   height='18'
@@ -321,19 +309,19 @@ export default function LandingPage() {
                   <path d='M8 10h8M8 14h5' />
                 </svg>
               </div>
-              <h3 className='text-lg font-light mb-2'>
-                Alert Escalation
-              </h3>
-              <p className='text-sm text-foreground/45 leading-relaxed'>
-                Multi-tier notification chains — SMTP, SMS, voice. Configurable delay-per-level with acknowledgement tracking and automatic de-escalation.
+              <h3 className='mb-2 text-lg font-light'>Alert Escalation</h3>
+              <p className='text-sm leading-relaxed text-foreground/45'>
+                Multi-tier notification chains — SMTP, SMS, voice. Configurable
+                delay-per-level with acknowledgement tracking and automatic
+                de-escalation.
               </p>
             </BentoCard>
 
             <BentoCard
-              className='col-span-12 md:col-span-4 p-8 min-h-[200px]'
+              className='col-span-12 min-h-[200px] p-8 md:col-span-4'
               delay={200}
             >
-              <div className='w-10 h-10 rounded-xl border border-border/40 flex items-center justify-center mb-5'>
+              <div className='mb-5 flex h-10 w-10 items-center justify-center rounded-xl border border-border/40'>
                 <svg
                   width='18'
                   height='18'
@@ -345,11 +333,13 @@ export default function LandingPage() {
                   <path d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' />
                 </svg>
               </div>
-              <h3 className='text-lg font-light mb-2'>
+              <h3 className='mb-2 text-lg font-light'>
                 Redundant Sensor Arrays
               </h3>
-              <p className='text-sm text-foreground/45 leading-relaxed'>
-                Dual-path sensor redundancy with automatic failover. Sensor drift detection and calibration scheduling per NIST traceability requirements.
+              <p className='text-sm leading-relaxed text-foreground/45'>
+                Dual-path sensor redundancy with automatic failover. Sensor
+                drift detection and calibration scheduling per NIST traceability
+                requirements.
               </p>
             </BentoCard>
           </div>
@@ -357,22 +347,22 @@ export default function LandingPage() {
       </section>
 
       {/* ── SUBSYSTEMS (stacking cards) ────────────────────────────────────── */}
-      <section
-        className='py-32 px-6 md:px-12 lg:px-20 border-t border-border/30'
-      >
-        <div className='max-w-6xl mx-auto'>
-          <div className='flex flex-col md:flex-row md:items-end md:justify-between gap-8 mb-16'>
+      <section className='border-t border-border/30 px-6 py-32 md:px-12 lg:px-20'>
+        <div className='mx-auto max-w-6xl'>
+          <div className='mb-16 flex flex-col gap-8 md:flex-row md:items-end md:justify-between'>
             <div>
               <PixelIcon type='telemetry' size={40} />
               <div className='mt-4'>
                 <Tag>SUBSYSTEMS</Tag>
               </div>
-              <RevealText className='mt-5 text-4xl md:text-5xl font-light tracking-tight leading-[1.05]'>
+              <RevealText className='mt-5 text-4xl font-light leading-[1.05] tracking-tight md:text-5xl'>
                 {'Four monitoring domains.\nOne consolidated view.'}
               </RevealText>
             </div>
-            <p className='text-sm text-foreground/45 leading-relaxed max-w-xs'>
-              Each subsystem operates independently with its own sensor bus and threshold envelope. Data converges at the appliance for cross-domain correlation.
+            <p className='max-w-xs text-sm leading-relaxed text-foreground/45'>
+              Each subsystem operates independently with its own sensor bus and
+              threshold envelope. Data converges at the appliance for
+              cross-domain correlation.
             </p>
           </div>
 
@@ -383,21 +373,21 @@ export default function LandingPage() {
       {/* ── DEPLOYMENT STEPS ──────────────────────────────────────────────── */}
       <section
         id='deployment'
-        className='py-32 px-6 md:px-12 lg:px-20 border-t border-border/30 overflow-hidden'
+        className='overflow-hidden border-t border-border/30 px-6 py-32 md:px-12 lg:px-20'
       >
-        <div className='max-w-6xl mx-auto'>
+        <div className='mx-auto max-w-6xl'>
           <div className='mb-16'>
             <PixelIcon type='deployment' size={40} />
             <div className='mt-4'>
               <Tag>DEPLOYMENT</Tag>
             </div>
-            <RevealText className='mt-5 text-4xl md:text-5xl font-light tracking-tight leading-[1.05]'>
+            <RevealText className='mt-5 text-4xl font-light leading-[1.05] tracking-tight md:text-5xl'>
               {'From rack survey to\nfull commissioning.'}
             </RevealText>
           </div>
 
           <div
-            className='grid grid-cols-1 md:grid-cols-4 gap-3'
+            className='grid grid-cols-1 gap-3 md:grid-cols-4'
             onMouseMove={handleMouse}
           >
             {[
@@ -432,14 +422,14 @@ export default function LandingPage() {
             ].map((step) => (
               <BentoCard
                 key={step.n}
-                className='relative overflow-hidden flex flex-col min-h-[320px]'
+                className='relative flex min-h-[320px] flex-col overflow-hidden'
                 delay={step.delay}
               >
-                <div className='absolute inset-x-0 top-0 h-56 pointer-events-none'>
+                <div className='pointer-events-none absolute inset-x-0 top-0 h-56'>
                   <img
                     src={step.img}
                     alt={step.title}
-                    className='w-full h-full object-cover object-top'
+                    className='h-full w-full object-cover object-top'
                     style={{
                       maskImage:
                         'linear-gradient(to bottom, black 0%, black 30%, transparent 80%)',
@@ -449,15 +439,13 @@ export default function LandingPage() {
                   />
                 </div>
                 <div className='relative z-10 p-7'>
-                  <span className='font-pixel text-[11px] text-foreground/20 tracking-widest block'>
+                  <span className='block font-pixel text-[11px] tracking-widest text-foreground/20'>
                     {step.n}
                   </span>
                 </div>
-                <div className='relative z-10 px-7 pb-7 mt-auto pt-16'>
-                  <h3 className='text-2xl font-light mb-3'>
-                    {step.title}
-                  </h3>
-                  <p className='text-sm text-foreground/45 leading-relaxed'>
+                <div className='relative z-10 mt-auto px-7 pb-7 pt-16'>
+                  <h3 className='mb-3 text-2xl font-light'>{step.title}</h3>
+                  <p className='text-sm leading-relaxed text-foreground/45'>
                     {step.desc}
                   </p>
                 </div>
@@ -470,37 +458,38 @@ export default function LandingPage() {
       {/* ── PROTOCOL INTEGRATIONS ──────────────────────────────────────────── */}
       <section
         id='protocols'
-        className='py-32 px-6 md:px-12 lg:px-20 border-t border-border/30'
+        className='border-t border-border/30 px-6 py-32 md:px-12 lg:px-20'
       >
-        <div className='max-w-6xl mx-auto'>
-          <div className='flex flex-col md:flex-row md:items-end md:justify-between gap-8 mb-16'>
+        <div className='mx-auto max-w-6xl'>
+          <div className='mb-16 flex flex-col gap-8 md:flex-row md:items-end md:justify-between'>
             <div>
               <PixelIcon type='protocols' size={40} />
               <div className='mt-4'>
                 <Tag>PROTOCOLS</Tag>
               </div>
-              <RevealText className='mt-5 text-4xl md:text-5xl font-light tracking-tight leading-[1.05]'>
+              <RevealText className='mt-5 text-4xl font-light leading-[1.05] tracking-tight md:text-5xl'>
                 {'Native protocol compliance.\nNo translation layers.'}
               </RevealText>
             </div>
-            <p className='text-sm text-foreground/45 leading-relaxed max-w-xs'>
-              Direct register-level communication with field devices. No middleware, no protocol gateways, no added latency.
+            <p className='max-w-xs text-sm leading-relaxed text-foreground/45'>
+              Direct register-level communication with field devices. No
+              middleware, no protocol gateways, no added latency.
             </p>
           </div>
 
           <div
-            className='rounded-2xl overflow-hidden border border-border/30 flex flex-col md:block md:relative'
+            className='flex flex-col overflow-hidden rounded-2xl border border-border/30 md:relative md:block'
             onMouseMove={handleMouse}
           >
-            <div className='relative w-full h-[280px] md:h-[480px] shrink-0'>
+            <div className='relative h-[280px] w-full shrink-0 md:h-[480px]'>
               <img
                 src='https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Org%20Arc%20-%20Upscaled-Sk90jShfu7nltLnhoQbaMJC1YaQKuU.png'
                 alt='Protocol architecture'
-                className='absolute inset-0 w-full h-full object-cover object-center'
+                className='absolute inset-0 h-full w-full object-cover object-center'
               />
             </div>
 
-            <div className='flex flex-col gap-3 p-4 md:absolute md:bottom-4 md:right-4 md:p-0 md:w-72'>
+            <div className='flex flex-col gap-3 p-4 md:absolute md:bottom-4 md:right-4 md:w-72 md:p-0'>
               <div
                 className='rounded-xl border border-card/50 p-6'
                 style={{
@@ -510,16 +499,15 @@ export default function LandingPage() {
                 }}
               >
                 <Tag>NATIVE</Tag>
-                <h3 className='mt-3 text-lg font-light mb-2'>
+                <h3 className='mb-2 mt-3 text-lg font-light'>
                   Modbus TCP / RTU
                 </h3>
-                <p className='text-xs text-foreground/45 leading-relaxed mb-4'>
-                  Direct register reads at configurable intervals. RS-485 serial and TCP/IP.
+                <p className='mb-4 text-xs leading-relaxed text-foreground/45'>
+                  Direct register reads at configurable intervals. RS-485 serial
+                  and TCP/IP.
                 </p>
-                <div className='bg-foreground/[0.05] rounded-lg border border-border/30 p-3 font-mono text-[11px] text-foreground/50 leading-relaxed'>
-                  <span className='text-foreground/25'>
-                    # register map
-                  </span>
+                <div className='rounded-lg border border-border/30 bg-foreground/[0.05] p-3 font-mono text-[11px] leading-relaxed text-foreground/50'>
+                  <span className='text-foreground/25'># register map</span>
                   <br />
                   <span className='text-blue-600/70 dark:text-blue-400'>
                     40001
@@ -546,14 +534,15 @@ export default function LandingPage() {
                   background: 'hsl(var(--card) / 0.60)',
                 }}
               >
-                <div className='flex items-center gap-2 mb-2'>
-                  <div className='w-2 h-2 rounded-full bg-emerald-500/80 animate-pulse' />
-                  <span className='text-xs text-foreground/40 tracking-widest'>
+                <div className='mb-2 flex items-center gap-2'>
+                  <div className='h-2 w-2 animate-pulse rounded-full bg-emerald-500/80' />
+                  <span className='text-xs tracking-widest text-foreground/40'>
                     BACnet · SNMP · OPC UA
                   </span>
                 </div>
                 <p className='text-sm text-foreground/45'>
-                  BACnet/IP object support. SNMP v2c/v3 trap receiver. OPC UA client for external integrations.
+                  BACnet/IP object support. SNMP v2c/v3 trap receiver. OPC UA
+                  client for external integrations.
                 </p>
               </div>
             </div>
@@ -564,23 +553,25 @@ export default function LandingPage() {
       {/* ── COMPLIANCE & AUDIT ──────────────────────────────────────────────── */}
       <section
         id='compliance'
-        className='py-32 px-6 md:px-12 lg:px-20 border-t border-border/30'
+        className='border-t border-border/30 px-6 py-32 md:px-12 lg:px-20'
       >
-        <div className='max-w-6xl mx-auto'>
+        <div className='mx-auto max-w-6xl'>
           <div className='mb-16'>
             <PixelIcon type='compliance' size={40} />
             <div className='mt-4'>
               <Tag>COMPLIANCE</Tag>
             </div>
-            <RevealText className='mt-5 text-4xl md:text-5xl font-light tracking-tight leading-[1.05]'>
+            <RevealText className='mt-5 text-4xl font-light leading-[1.05] tracking-tight md:text-5xl'>
               {'Full audit trail.\nEvery reading, every threshold.'}
             </RevealText>
           </div>
 
-          <div className='grid grid-cols-1 lg:grid-cols-2 gap-8'>
+          <div className='grid grid-cols-1 gap-8 lg:grid-cols-2'>
             <div className='space-y-6'>
-              <p className='text-sm text-foreground/45 leading-relaxed'>
-                Every sensor reading is stored with microsecond timestamps. Every threshold breach generates a tamper-evident audit record suitable for regulatory inspection.
+              <p className='text-sm leading-relaxed text-foreground/45'>
+                Every sensor reading is stored with microsecond timestamps.
+                Every threshold breach generates a tamper-evident audit record
+                suitable for regulatory inspection.
               </p>
 
               <div className='space-y-4'>
@@ -599,20 +590,16 @@ export default function LandingPage() {
                   },
                 ].map((item) => (
                   <div key={item.label} className='flex gap-4'>
-                    <div className='w-1 bg-foreground/10 rounded-full shrink-0' />
+                    <div className='w-1 shrink-0 rounded-full bg-foreground/10' />
                     <div>
-                      <h3 className='text-sm font-light mb-1'>
-                        {item.label}
-                      </h3>
-                      <p className='text-xs text-foreground/35'>
-                        {item.desc}
-                      </p>
+                      <h3 className='mb-1 text-sm font-light'>{item.label}</h3>
+                      <p className='text-xs text-foreground/35'>{item.desc}</p>
                     </div>
                   </div>
                 ))}
               </div>
 
-              <div className='pt-4 flex flex-col gap-2'>
+              <div className='flex flex-col gap-2 pt-4'>
                 {[
                   'Embedded Linux Appliance',
                   'ARM Cortex-A8 SoC',
@@ -623,7 +610,7 @@ export default function LandingPage() {
                     key={badge}
                     className='flex items-center gap-2 text-xs text-foreground/25'
                   >
-                    <span className='w-1 h-1 rounded-full bg-foreground/25' />
+                    <span className='h-1 w-1 rounded-full bg-foreground/25' />
                     {badge}
                   </div>
                 ))}
@@ -632,7 +619,7 @@ export default function LandingPage() {
 
             {/* Live audit log */}
             <BentoCard className='p-6' delay={0}>
-              <div className='text-xs text-foreground/30 tracking-widest uppercase mb-4'>
+              <div className='mb-4 text-xs uppercase tracking-widest text-foreground/30'>
                 Live Audit Trail
               </div>
               <div className='space-y-2'>
@@ -665,18 +652,18 @@ export default function LandingPage() {
                 ].map((log, i) => (
                   <div
                     key={i}
-                    className='flex items-center gap-3 px-3 py-2.5 rounded-lg bg-foreground/[0.02] hover:bg-foreground/[0.04] transition-colors border border-border/20 group cursor-pointer'
+                    className='group flex cursor-pointer items-center gap-3 rounded-lg border border-border/20 bg-foreground/[0.02] px-3 py-2.5 transition-colors hover:bg-foreground/[0.04]'
                     style={{
                       animation: `fadeInUp 0.5s cubic-bezier(0.16,1,0.3,1) ${i * 80}ms both`,
                     }}
                   >
-                    <span className='text-[10px] text-foreground/25 font-mono min-w-[60px]'>
+                    <span className='min-w-[60px] font-mono text-[10px] text-foreground/25'>
                       {log.time}
                     </span>
-                    <span className='text-[11px] text-foreground/50 font-light flex-1'>
+                    <span className='flex-1 text-[11px] font-light text-foreground/50'>
                       {log.action}
                     </span>
-                    <span className='w-1.5 h-1.5 rounded-full bg-green-500/60 group-hover:bg-green-500 transition-colors' />
+                    <span className='h-1.5 w-1.5 rounded-full bg-green-500/60 transition-colors group-hover:bg-green-500' />
                   </div>
                 ))}
               </div>
@@ -689,7 +676,7 @@ export default function LandingPage() {
       <TechSpecsSection />
 
       {/* ── MARQUEE CAPABILITIES ───────────────────────────────────────────── */}
-      <section className='py-0 border-t border-border/30 overflow-hidden select-none'>
+      <section className='select-none overflow-hidden border-t border-border/30 py-0'>
         <div
           className='flex border-b border-border/30'
           style={{ animation: 'marqueeLeft 28s linear infinite' }}
@@ -710,10 +697,10 @@ export default function LandingPage() {
               ].map((cap) => (
                 <div
                   key={cap}
-                  className='flex items-center gap-6 px-10 py-5 border-r border-border/30 shrink-0'
+                  className='flex shrink-0 items-center gap-6 border-r border-border/30 px-10 py-5'
                 >
-                  <span className='w-1.5 h-1.5 rounded-full bg-foreground/20 shrink-0' />
-                  <span className='text-sm text-foreground/45 whitespace-nowrap tracking-wide'>
+                  <span className='h-1.5 w-1.5 shrink-0 rounded-full bg-foreground/20' />
+                  <span className='whitespace-nowrap text-sm tracking-wide text-foreground/45'>
                     {cap}
                   </span>
                 </div>
@@ -741,10 +728,10 @@ export default function LandingPage() {
               ].map((cap) => (
                 <div
                   key={cap}
-                  className='flex items-center gap-6 px-10 py-5 border-r border-border/30 shrink-0'
+                  className='flex shrink-0 items-center gap-6 border-r border-border/30 px-10 py-5'
                 >
-                  <span className='w-1.5 h-1.5 rounded-full bg-foreground/12 shrink-0' />
-                  <span className='text-sm text-foreground/30 whitespace-nowrap tracking-wide'>
+                  <span className='bg-foreground/12 h-1.5 w-1.5 shrink-0 rounded-full' />
+                  <span className='whitespace-nowrap text-sm tracking-wide text-foreground/30'>
                     {cap}
                   </span>
                 </div>
@@ -757,24 +744,26 @@ export default function LandingPage() {
       {/* ── LIVE TELEMETRY ─────────────────────────────────────────────────── */}
       <section
         id='telemetry'
-        className='py-32 px-6 md:px-12 lg:px-20 border-t border-border/30'
+        className='border-t border-border/30 px-6 py-32 md:px-12 lg:px-20'
       >
-        <div className='max-w-6xl mx-auto'>
-          <div className='grid grid-cols-1 lg:grid-cols-2 gap-20 items-center'>
+        <div className='mx-auto max-w-6xl'>
+          <div className='grid grid-cols-1 items-center gap-20 lg:grid-cols-2'>
             <div>
               <PixelIcon type='telemetry' size={40} />
               <div className='mt-4'>
                 <Tag>LIVE TELEMETRY</Tag>
               </div>
-              <RevealText className='mt-5 text-4xl md:text-5xl lg:text-6xl font-light tracking-tight leading-[1.05]'>
+              <RevealText className='mt-5 text-4xl font-light leading-[1.05] tracking-tight md:text-5xl lg:text-6xl'>
                 {'Continuous monitoring.\n24 / 365.'}
               </RevealText>
-              <p className='mt-6 text-base text-foreground/40 leading-relaxed max-w-sm'>
-                Every sensor in the facility reports at sub-second intervals. The appliance processes, validates, and stores all readings without external dependencies.
+              <p className='mt-6 max-w-sm text-base leading-relaxed text-foreground/40'>
+                Every sensor in the facility reports at sub-second intervals.
+                The appliance processes, validates, and stores all readings
+                without external dependencies.
               </p>
               <div className='mt-10 flex items-end gap-2'>
                 <LiveSensorCounter />
-                <span className='text-foreground/30 text-sm mb-1 tracking-wide'>
+                <span className='mb-1 text-sm tracking-wide text-foreground/30'>
                   readings per hour
                 </span>
               </div>
@@ -790,8 +779,8 @@ export default function LandingPage() {
       <DashboardTransition />
 
       {/* ── FOOTER ──────────────────────────────────────────────────────────── */}
-      <footer className='py-10 px-6 md:px-12 lg:px-20 border-t border-border/30'>
-        <div className='max-w-6xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-8'>
+      <footer className='border-t border-border/30 px-6 py-10 md:px-12 lg:px-20'>
+        <div className='mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 md:flex-row md:items-center'>
           <span className='font-pixel text-xs tracking-[0.25em] text-foreground/50'>
             Digital Current
           </span>
@@ -809,9 +798,10 @@ export default function LandingPage() {
                 key={l.label}
                 onClick={() => {
                   const el = document.getElementById(l.target)
-                  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  if (el)
+                    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
                 }}
-                className='text-xs text-foreground/35 hover:text-foreground/70 transition-colors tracking-widest bg-transparent border-none cursor-pointer'
+                className='cursor-pointer border-none bg-transparent text-xs tracking-widest text-foreground/35 transition-colors hover:text-foreground/70'
               >
                 {l.label}
               </button>
@@ -843,14 +833,14 @@ export default function LandingPage() {
                 href={l.href}
                 target='_blank'
                 rel='noopener noreferrer'
-                className='text-xs text-foreground/25 hover:text-foreground/55 transition-colors tracking-widest'
+                className='text-xs tracking-widest text-foreground/25 transition-colors hover:text-foreground/55'
               >
                 {l.label}
               </a>
             ))}
           </div>
         </div>
-        <div className='max-w-6xl mx-auto mt-8 pt-6 border-t border-border/20'>
+        <div className='mx-auto mt-8 max-w-6xl border-t border-border/20 pt-6'>
           <span className='text-xs text-foreground/20'>
             © 2026 Semitrónica Lda. All rights reserved.
           </span>

@@ -16,11 +16,7 @@ interface PixelIconProps {
 }
 
 // ── Sensors icon: pulsing temperature wave ───────────────────────────────────
-function drawSensors(
-  ctx: CanvasRenderingContext2D,
-  W: number,
-  t: number
-) {
+function drawSensors(ctx: CanvasRenderingContext2D, W: number, t: number) {
   const ps = Math.floor(W / 12)
   const cx = W / 2
 
@@ -51,11 +47,7 @@ function drawSensors(
 }
 
 // ── Protocols icon: network nodes ────────────────────────────────────────────
-function drawProtocols(
-  ctx: CanvasRenderingContext2D,
-  W: number,
-  t: number
-) {
+function drawProtocols(ctx: CanvasRenderingContext2D, W: number, t: number) {
   const cx = W / 2,
     cy = W / 2
   const r = W * 0.36
@@ -73,8 +65,7 @@ function drawProtocols(
     const angle = (i / nodeCount) * Math.PI * 2 + t * 0.0015
     const nx = cx + Math.cos(angle) * r
     const ny = cy + Math.sin(angle) * r
-    const opacity =
-      0.3 + 0.5 * ((Math.sin(angle * 2 + t * 0.002) + 1) / 2)
+    const opacity = 0.3 + 0.5 * ((Math.sin(angle * 2 + t * 0.002) + 1) / 2)
     ctx.fillStyle = `rgba(0,0,0,${opacity})`
     ctx.fillRect(
       Math.round(nx / ps) * ps - ps / 2,
@@ -101,11 +92,7 @@ function drawProtocols(
 }
 
 // ── Compliance icon: shield with check ───────────────────────────────────────
-function drawCompliance(
-  ctx: CanvasRenderingContext2D,
-  W: number,
-  t: number
-) {
+function drawCompliance(ctx: CanvasRenderingContext2D, W: number, t: number) {
   const ps = Math.floor(W / 12)
 
   // Shield shape
@@ -143,11 +130,7 @@ function drawCompliance(
 }
 
 // ── Telemetry icon: pulse line ───────────────────────────────────────────────
-function drawTelemetry(
-  ctx: CanvasRenderingContext2D,
-  W: number,
-  t: number
-) {
+function drawTelemetry(ctx: CanvasRenderingContext2D, W: number, t: number) {
   const ps = Math.floor(W / 12)
   const cy = W / 2
 
@@ -179,11 +162,7 @@ function drawTelemetry(
 }
 
 // ── Deployment icon: server rack bars ────────────────────────────────────────
-function drawDeployment(
-  ctx: CanvasRenderingContext2D,
-  W: number,
-  t: number
-) {
+function drawDeployment(ctx: CanvasRenderingContext2D, W: number, t: number) {
   const ps = Math.floor(W / 12)
   const bars = 4
   const bw = ps * 8

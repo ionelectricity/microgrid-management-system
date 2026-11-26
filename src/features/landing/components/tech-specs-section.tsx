@@ -99,7 +99,9 @@ function CodeLine({ line }: { line: CodeLineType }) {
   if (line.type === 'output')
     return <div className='text-foreground/40'>{line.text}</div>
   if (line.type === 'success')
-    return <div className='text-emerald-600 dark:text-emerald-400'>{line.text}</div>
+    return (
+      <div className='text-emerald-600 dark:text-emerald-400'>{line.text}</div>
+    )
   if (line.type === 'command')
     return (
       <div>
@@ -114,7 +116,9 @@ function CodeLine({ line }: { line: CodeLineType }) {
       <div>
         <span className='text-blue-600 dark:text-blue-400'>{line.key}</span>
         <span className='text-foreground/80'>: </span>
-        <span className='text-emerald-700 dark:text-emerald-400'>{line.val}</span>
+        <span className='text-emerald-700 dark:text-emerald-400'>
+          {line.val}
+        </span>
       </div>
     )
   return null
@@ -150,28 +154,28 @@ export function TechSpecsSection() {
   return (
     <section
       id='specs'
-      className='py-32 px-6 md:px-12 lg:px-20 border-t border-border/30'
+      className='border-t border-border/30 px-6 py-32 md:px-12 lg:px-20'
     >
-      <div className='max-w-6xl mx-auto'>
+      <div className='mx-auto max-w-6xl'>
         <div className='mb-16'>
-          <div className='mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-foreground/[0.05] border border-border/30 text-[10px] tracking-widest text-foreground/40 uppercase'>
+          <div className='mt-4 inline-flex items-center gap-2 rounded-full border border-border/30 bg-foreground/[0.05] px-3 py-1.5 text-[10px] uppercase tracking-widest text-foreground/40'>
             Technical Configuration
           </div>
-          <h2 className='mt-5 text-4xl md:text-5xl font-light tracking-tight leading-[1.05]'>
+          <h2 className='mt-5 text-4xl font-light leading-[1.05] tracking-tight md:text-5xl'>
             Declarative configuration.
             <br />
             Deterministic behaviour.
           </h2>
         </div>
 
-        <div className='grid grid-cols-1 lg:grid-cols-3 gap-3 items-stretch'>
+        <div className='grid grid-cols-1 items-stretch gap-3 lg:grid-cols-3'>
           {/* Left — 4 clickable step cards */}
           <div className='flex flex-col gap-3'>
             {STEPS.map((s, i) => (
               <button
                 key={s.num}
                 onClick={() => selectStep(i)}
-                className='flex-1 text-left rounded-2xl border transition-all duration-200 p-6 group'
+                className='group flex-1 rounded-2xl border p-6 text-left transition-all duration-200'
                 style={{
                   background:
                     active === i
@@ -187,9 +191,9 @@ export function TechSpecsSection() {
                       : '0 1px 2px rgba(0,0,0,0.03)',
                 }}
               >
-                <div className='flex gap-4 items-start'>
+                <div className='flex items-start gap-4'>
                   <div
-                    className='flex items-center justify-center w-8 h-8 rounded-lg text-xs font-light shrink-0 transition-colors duration-200'
+                    className='flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-light transition-colors duration-200'
                     style={{
                       background:
                         active === i
@@ -215,7 +219,7 @@ export function TechSpecsSection() {
                     >
                       {s.title}
                     </p>
-                    <p className='text-xs mt-0.5 text-foreground/[0.28]'>
+                    <p className='mt-0.5 text-xs text-foreground/[0.28]'>
                       {s.desc}
                     </p>
                   </div>
@@ -226,7 +230,7 @@ export function TechSpecsSection() {
 
           {/* Right — code panel */}
           <div
-            className='lg:col-span-2 rounded-2xl border border-border/30 p-8 flex flex-col'
+            className='flex flex-col rounded-2xl border border-border/30 p-8 lg:col-span-2'
             style={{
               background: 'hsl(var(--card) / 0.7)',
               boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
@@ -234,14 +238,13 @@ export function TechSpecsSection() {
             }}
           >
             {/* Header */}
-            <div className='flex items-center justify-between mb-5 shrink-0'>
+            <div className='mb-5 flex shrink-0 items-center justify-between'>
               <div
-                className='text-[10px] tracking-widest uppercase text-foreground/30'
+                className='text-[10px] uppercase tracking-widest text-foreground/30'
                 style={{
                   opacity: visible ? 1 : 0,
                   filter: visible ? 'blur(0px)' : 'blur(4px)',
-                  transition:
-                    'opacity 200ms ease, filter 200ms ease',
+                  transition: 'opacity 200ms ease, filter 200ms ease',
                 }}
               >
                 {step.file}
@@ -250,7 +253,7 @@ export function TechSpecsSection() {
                 {[0, 1, 2].map((d) => (
                   <div
                     key={d}
-                    className='w-2 h-2 rounded-full transition-all duration-300'
+                    className='h-2 w-2 rounded-full transition-all duration-300'
                     style={{
                       background:
                         d === active % 3
@@ -264,7 +267,7 @@ export function TechSpecsSection() {
 
             {/* Code block */}
             <div
-              className='flex-1 rounded-xl p-6 overflow-hidden border border-border/30'
+              className='flex-1 overflow-hidden rounded-xl border border-border/30 p-6'
               style={{
                 background: 'hsl(var(--foreground) / 0.03)',
               }}
@@ -274,9 +277,7 @@ export function TechSpecsSection() {
                 style={{
                   opacity: visible ? 1 : 0,
                   filter: visible ? 'blur(0px)' : 'blur(6px)',
-                  transform: visible
-                    ? 'translateY(0)'
-                    : 'translateY(6px)',
+                  transform: visible ? 'translateY(0)' : 'translateY(6px)',
                   transition:
                     'opacity 220ms cubic-bezier(0.16,1,0.3,1), filter 220ms cubic-bezier(0.16,1,0.3,1), transform 220ms cubic-bezier(0.16,1,0.3,1)',
                 }}
