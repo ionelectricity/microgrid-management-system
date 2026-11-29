@@ -1,16 +1,31 @@
+import { useLive } from '@/api/live'
+import { useAlarmHistory } from '@/api/queries'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { AlarmsDialogs } from './components/alarms-dialogs'
-import { AlarmsPrimaryButtons } from './components/alarms-primary-buttons'
-import { columns } from './components/columns'
+import { columns, historyColumns } from './components/columns'
 import { DataTable } from './components/data-table'
 import AlarmsProvider from './context/alarms-context'
-import { alarms } from './data/alarms'
+
+function AlarmHistory() {
+  const { data, isLoading, isError } = useAlarmHistory()
+  if (isLoading)
+    return <p className='text-sm text-muted-foreground'>Loading…</p>
+  if (isError || !data)
+    return (
+      <p className='text-sm text-destructive'>
+        The alarm history could not be loaded.
+      </p>
+    )
+  return <DataTable data={data} columns={historyColumns} />
+}
 
 export default function Alarms() {
+  const alarms = useLive((s) => s.alarms)
   return (
     <AlarmsProvider>
       <Header fixed>
@@ -26,14 +41,26 @@ export default function Alarms() {
           <div>
             <h2 className='text-2xl font-light tracking-tight'>Alarms</h2>
             <p className='text-muted-foreground'>
-              Recent alarms triggered by the Digital Current EMS.
+              An alarm stays on the list until it is cleared and acknowledged.
             </p>
           </div>
-          <AlarmsPrimaryButtons />
         </div>
-        <div className='-mx-4 flex-1 overflow-auto px-4 py-1 lg:flex-row lg:space-x-12 lg:space-y-0'>
-          <DataTable data={alarms} columns={columns} />
-        </div>
+        <Tabs defaultValue='list' className='space-y-4'>
+          <TabsList>
+            <TabsTrigger value='list'>List ({alarms.length})</TabsTrigger>
+            <TabsTrigger value='history'>Last 7 days</TabsTrigger>
+          </TabsList>
+          <TabsContent value='list'>
+            <div className='-mx-4 flex-1 overflow-auto px-4 py-1'>
+              <DataTable data={alarms} columns={columns} />
+            </div>
+          </TabsContent>
+          <TabsContent value='history'>
+            <div className='-mx-4 flex-1 overflow-auto px-4 py-1'>
+              <AlarmHistory />
+            </div>
+          </TabsContent>
+        </Tabs>
       </Main>
 
       <AlarmsDialogs />
