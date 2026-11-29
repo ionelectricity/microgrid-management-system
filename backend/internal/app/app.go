@@ -243,6 +243,15 @@ func (a *App) Start() error {
 	return nil
 }
 
+// Bound returns the addresses the server listens on, after Start.
+func (a *App) Bound() []string {
+	out := make([]string, 0, len(a.listeners))
+	for _, ln := range a.listeners {
+		out = append(out, ln.Addr().String())
+	}
+	return out
+}
+
 func (a *App) goRun(fn func(ctx context.Context)) {
 	a.wg.Add(1)
 	go func() {
