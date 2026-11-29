@@ -141,3 +141,29 @@ func TestDurations(t *testing.T) {
 		t.Error("nonsense must fail")
 	}
 }
+
+// TestExampleConfigs keeps the shipped examples valid. Their secrets files
+// live outside the repository, so a temporary one stands in.
+func TestExampleConfigs(t *testing.T) {
+	secrets := filepath.Join(t.TempDir(), "secrets.yaml")
+	if err := os.WriteFile(secrets, []byte("secrets: { relay-pdu-a: \"00000000\" }\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"simulator.yaml", "config.example.yaml"} {
+		raw, err := os.ReadFile(filepath.Join("..", "..", "deploy", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var lines []string
+		for _, l := range strings.Split(string(raw), "\n") {
+			if strings.HasPrefix(l, "secrets_file:") {
+				l = "secrets_file: " + secrets
+			}
+			lines = append(lines, l)
+		}
+		dir, _ := filepath.Abs(filepath.Join("..", "..", "deploy"))
+		if _, err := Parse([]byte(strings.Join(lines, "\n")), dir); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}

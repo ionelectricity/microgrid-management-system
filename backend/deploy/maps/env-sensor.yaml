@@ -1,0 +1,22 @@
+# Register map of the environment sensor shown on the dc-ems landing page
+# (src/features/landing: "Modbus TCP / RTU ... Register map"): three float32
+# holding registers. Check it against the sensor's own manual before use;
+# the differential pressure unit depends on how the sensor is set up.
+model: Environment sensor (landing page map)
+byte_order: big
+word_order: high_first
+points:
+  - quantity: inlet_temp
+    name: Inlet temperature
+    register: 40001
+    type: float32
+    unit: "°C"
+  - quantity: humidity
+    name: Relative humidity
+    register: 40003
+    type: float32
+    unit: "%"
+  - quantity: diff_pressure
+    name: Differential pressure
+    register: 40005
+    type: float32

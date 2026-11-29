@@ -12,8 +12,6 @@ const spectrumLen = 51
 // latestMs bounds times: later values are not clock readings (3000-01-01).
 const latestMs = 32503680000000
 
-type rawPage map[string]json.RawMessage
-
 func number(obj map[string]any, key, where string) (float64, error) {
 	v, ok := obj[key].(float64)
 	if !ok || math.IsNaN(v) {
