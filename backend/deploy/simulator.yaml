@@ -1,0 +1,127 @@
+# dc-ems running on simulators only: for demos, development and the
+# integration tests. Every value it shows is flagged "simulated".
+#
+#   go run ./cmd/dc-ems run --config deploy/simulator.yaml
+#
+# Then open https://127.0.0.1:8443/ (accept the self-signed certificate).
+
+site:
+  id: demo
+  name: Simulated site
+  timezone: Europe/Lisbon
+
+server:
+  listen: ["127.0.0.1:8443"]
+  tls:
+    mode: self_signed
+  # The Vite development servers of the two front ends.
+  trusted_origins: ["http://localhost:5173", "http://localhost:3000", "http://127.0.0.1:3000"]
+
+storage:
+  path: ../var/dc-ems.db
+
+secrets_file: ../var/secrets.yaml
+
+log:
+  level: info
+  format: text
+
+devices:
+  - id: sim-dc
+    name: Simulated DC bus
+    driver: simulator
+    simulator: { profile: dcbus, sectors: 3, seed: 7 }
+  - id: sim-room
+    name: Simulated server room
+    driver: simulator
+    simulator: { profile: datacenter, zones: 2, seed: 11 }
+
+dcgrid:
+  variant: 540
+  bus:
+    device: sim-dc
+  insulation: { warning: 500, critical: 100 } # kΩ
+  leakage: { warning: 10, critical: 30 } # mA
+  sectors:
+    - { id: s1, name: Sector 1, device: sim-dc, index: 1 }
+    - { id: s2, name: Sector 2, device: sim-dc, index: 2 }
+    - { id: s3, name: Sector 3, device: sim-dc, index: 3 }
+
+envmon:
+  zones:
+    - id: cold-a
+      name: Cold aisle A
+      kind: cold_aisle
+      temperature: sim-room/zone1.cold.temperature
+      humidity: sim-room/zone1.cold.humidity
+      diff_pressure: sim-room/zone1.diff_pressure
+      points: [sim-room/zone1.leak, sim-room/zone1.door]
+    - id: hot-a
+      name: Hot aisle A
+      kind: hot_aisle
+      temperature: sim-room/zone1.hot.temperature
+      humidity: sim-room/zone1.hot.humidity
+    - id: cold-b
+      name: Cold aisle B
+      kind: cold_aisle
+      temperature: sim-room/zone2.cold.temperature
+      humidity: sim-room/zone2.cold.humidity
+      diff_pressure: sim-room/zone2.diff_pressure
+      points: [sim-room/zone2.leak, sim-room/zone2.door]
+    - id: hot-b
+      name: Hot aisle B
+      kind: hot_aisle
+      temperature: sim-room/zone2.hot.temperature
+      humidity: sim-room/zone2.hot.humidity
+  pue:
+    facility: sim-room/facility.power
+    it: sim-room/facility.it_power
+
+# Thresholds from the dc-ems landing page (config/thresholds.yaml there).
+alarms:
+  - id: cold-a-temperature
+    name: Cold aisle A temperature
+    point: sim-room/zone1.cold.temperature
+    high: { warning: 27, critical: 32 }
+    low: { warning: 15 }
+    deadband: 0.5
+    delay: 10s
+  - id: cold-b-temperature
+    name: Cold aisle B temperature
+    point: sim-room/zone2.cold.temperature
+    high: { warning: 27, critical: 32 }
+    low: { warning: 15 }
+    deadband: 0.5
+    delay: 10s
+  - id: cold-a-humidity
+    name: Cold aisle A humidity
+    point: sim-room/zone1.cold.humidity
+    high: { warning: 60 }
+    low: { warning: 20 }
+    deadband: 1
+    delay: 30s
+  - id: cold-a-dew-point
+    name: Cold aisle A dew point
+    point: env/cold-a.dew_point
+    high: { warning: 15 }
+    deadband: 0.5
+    delay: 30s
+  - id: hot-a-temperature
+    name: Hot aisle A temperature
+    point: sim-room/zone1.hot.temperature
+    high: { warning: 40, critical: 45 }
+    deadband: 0.5
+    delay: 10s
+  - id: zone1-leak
+    name: Zone 1 water leak
+    point: sim-room/zone1.leak
+    equals: { value: true, severity: critical }
+  - id: zone2-leak
+    name: Zone 2 water leak
+    point: sim-room/zone2.leak
+    equals: { value: true, severity: critical }
+  - id: zone1-door
+    name: Zone 1 door open
+    point: sim-room/zone1.door
+    equals: { value: true, severity: warning }
+    delay: 10s
