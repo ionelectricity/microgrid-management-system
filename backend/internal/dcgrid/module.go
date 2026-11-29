@@ -163,13 +163,13 @@ func (m *Module) Watched() []model.PointKey {
 
 // View is the DC microgrid as the API returns it.
 type View struct {
-	Variant         int                           `json:"variant"`
-	Thresholds      Thresholds                    `json:"thresholds"`
-	Bands           map[Band]BandInfo             `json:"bands"`
-	OperatingStates map[OperatingState]BandInfo   `json:"operatingStates"`
-	SectorStates    map[string]BandInfo           `json:"sectorStates"`
-	Bus             BusView                       `json:"bus"`
-	Sectors         []SectorView                  `json:"sectors"`
+	Variant         int                          `json:"variant"`
+	Thresholds      Thresholds                   `json:"thresholds"`
+	Bands           map[Band]BandInfo            `json:"bands"`
+	OperatingStates map[OperatingState]BandInfo  `json:"operatingStates"`
+	SectorStates    map[string]BandInfo          `json:"sectorStates"`
+	Bus             BusView                      `json:"bus"`
+	Sectors         []SectorView                 `json:"sectors"`
 	Points          map[string]*model.PointState `json:"-"`
 }
 
