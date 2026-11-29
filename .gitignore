@@ -24,3 +24,7 @@ dist-ssr
 *.sw?
 /llms/agentic-build-and-orchestrate-ai-agents-while-you-sleep
 *.zip
+
+# Playwright
+/test-results/
+/playwright-report/
