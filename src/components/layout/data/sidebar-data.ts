@@ -21,11 +21,6 @@ import { AudioWaveform, Command, GalleryVerticalEnd } from 'lucide-react'
 import { type SidebarData } from '../types'
 
 export const sidebarData: SidebarData = {
-  user: {
-    name: 'Semitrónica',
-    email: 'hello@semitronica.pt',
-    avatar: '/avatars/shadcn.jpg',
-  },
   teams: [
     {
       name: 'EMS Critical Server',

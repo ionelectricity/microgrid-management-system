@@ -1,0 +1,55 @@
+[Unit]
+Description=dc-ems supervisory backend
+Documentation=https://github.com/sampaio96/modsecur-ems/tree/main/backend/docs
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=dc-ems
+Group=dc-ems
+# Serial ports for Modbus RTU belong to the dialout group.
+SupplementaryGroups=dialout
+ExecStartPre=/usr/local/bin/dc-ems validate --config /etc/dc-ems/config.yaml
+ExecStart=/usr/local/bin/dc-ems run --config /etc/dc-ems/config.yaml
+# A reload validates the new configuration and restarts in place; an
+# invalid configuration is logged and the old one keeps running.
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=2s
+TimeoutStopSec=8s
+
+StateDirectory=dc-ems
+StateDirectoryMode=0750
+ConfigurationDirectory=dc-ems
+
+# Memory: the service is sized for 300 MB on a Raspberry Pi 5.
+MemoryMax=300M
+Environment=GOMEMLIMIT=200MiB
+
+# Hardening.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ReadWritePaths=/var/lib/dc-ems
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

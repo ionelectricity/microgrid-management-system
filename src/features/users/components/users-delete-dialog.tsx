@@ -1,13 +1,9 @@
-'use client'
-
-import { useState } from 'react'
-import { IconAlertTriangle } from '@tabler/icons-react'
+import { AxiosError } from 'axios'
+import { useQueryClient } from '@tanstack/react-query'
+import { api } from '@/api/client'
+import type { User } from '@/api/types'
 import { toast } from '@/hooks/use-toast'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-// import { Input } from '@/components/ui/input'
-// import { Label } from '@/components/ui/label'
 import { ConfirmDialog } from '@/components/confirm-dialog'
-import { User } from '../data/schema'
 
 interface Props {
   open: boolean
@@ -16,71 +12,41 @@ interface Props {
 }
 
 export function UsersDeleteDialog({ open, onOpenChange, currentRow }: Props) {
-  const [value] = useState('')
+  const queryClient = useQueryClient()
 
-  const handleDelete = () => {
-    if (value.trim() !== currentRow.username) return
-
-    onOpenChange(false)
-    toast({
-      title: 'The following user has been deleted:',
-      description: (
-        <pre className='mt-2 w-[340px] rounded-md bg-slate-950 p-4'>
-          <code className='text-white'>
-            {JSON.stringify(currentRow, null, 2)}
-          </code>
-        </pre>
-      ),
-    })
+  async function remove() {
+    try {
+      await api.delete(`/users/${currentRow.id}`)
+      await queryClient.invalidateQueries({ queryKey: ['users'] })
+      toast({ title: `Deleted ${currentRow.username}` })
+      onOpenChange(false)
+    } catch (err) {
+      const detail =
+        err instanceof AxiosError
+          ? (err.response?.data as { detail?: string } | undefined)?.detail
+          : undefined
+      toast({
+        variant: 'destructive',
+        title: 'Not deleted',
+        description: detail ?? 'The backend cannot be reached.',
+      })
+    }
   }
 
   return (
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
-      handleConfirm={handleDelete}
-      disabled={value.trim() !== currentRow.username}
-      title={
-        <span className='text-destructive'>
-          <IconAlertTriangle
-            className='mr-1 inline-block stroke-destructive'
-            size={18}
-          />{' '}
-          Delete User
-        </span>
-      }
+      handleConfirm={remove}
+      destructive
+      title={`Delete ${currentRow.username}?`}
       desc={
-        <div className='space-y-4'>
-          <p className='mb-2'>
-            Are you sure you want to delete{' '}
-            <span className='font-medium'>{currentRow.username}</span>?
-            <br />
-            This action will permanently remove the user with the role of{' '}
-            <span className='font-medium'>
-              {currentRow.role.toUpperCase()}
-            </span>{' '}
-            from the system. This cannot be undone.
-          </p>
-
-          {/*<Label className='my-2'>*/}
-          {/*  Username:*/}
-          {/*  <Input*/}
-          {/*    value={value}*/}
-          {/*    onChange={(e) => setValue(e.target.value)}*/}
-          {/*    placeholder='Enter username to confirm deletion.'*/}
-          {/*  />*/}
-          {/*</Label>*/}
-
-          <Alert variant='destructive'>
-            <AlertTitle>Warning!</AlertTitle>
-            <AlertDescription>
-              Please be careful, this operation can not be rolled back.
-            </AlertDescription>
-          </Alert>
-        </div>
+        <p>
+          The user loses access at once. Their past actions stay in the event
+          and command logs. To keep the account for later, disable it instead.
+        </p>
       }
       confirmText='Delete'
-      destructive
     />
   )
 }

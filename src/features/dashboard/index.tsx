@@ -1,3 +1,6 @@
+import { historyCsvUrl } from '@/api/client'
+import { useLive } from '@/api/live'
+import { useEnv } from '@/api/queries'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -15,8 +18,19 @@ import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { Overview } from './components/overview'
 import { RecentAlarms } from './components/recent-sales'
+import { ZoneCard } from './components/zone-card'
 
 export default function Dashboard() {
+  const env = useEnv()
+  const alarmCount = useLive((s) => s.alarms.length)
+  const zones = env.data?.zones ?? []
+  const temperatures = zones.flatMap((z) =>
+    z.keys.temperature ? [{ key: z.keys.temperature, name: z.name }] : []
+  )
+  const exportKeys = zones.flatMap((z) =>
+    Object.values(z.keys).filter((k): k is string => !!k)
+  )
+
   return (
     <>
       {/* ===== Top Heading ===== */}
@@ -34,7 +48,13 @@ export default function Dashboard() {
         <div className='mb-2 flex items-center justify-between space-y-2'>
           <h1 className='text-2xl font-light tracking-tight'>Dashboard</h1>
           <div className='flex items-center space-x-2'>
-            <Button>Export</Button>
+            {exportKeys.length > 0 && (
+              <Button asChild>
+                <a href={historyCsvUrl(exportKeys, '-24h')} download>
+                  Export 24 h (CSV)
+                </a>
+              </Button>
+            )}
           </div>
         </div>
         <Tabs
@@ -57,122 +77,38 @@ export default function Dashboard() {
             </TabsList>
           </div>
           <TabsContent value='overview' className='space-y-4'>
+            {env.isError && (
+              <p className='text-sm text-destructive'>
+                The zones could not be loaded from the backend.
+              </p>
+            )}
+            {env.isSuccess && zones.length === 0 && (
+              <p className='text-sm text-muted-foreground'>
+                No zones are configured. Add them under envmon.zones in the
+                backend&apos;s config.yaml.
+              </p>
+            )}
             <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
-              <Card>
-                <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-                  <CardTitle className='text-sm font-medium'>
-                    Temp. Cold Aisle
-                  </CardTitle>
-                  <svg
-                    xmlns='http://www.w3.org/2000/svg'
-                    viewBox='0 0 24 24'
-                    fill='none'
-                    stroke='currentColor'
-                    strokeLinecap='round'
-                    strokeLinejoin='round'
-                    strokeWidth='2'
-                    className='h-4 w-4 text-muted-foreground'
-                  >
-                    <path d='M22 12h-4l-3 9L9 3l-3 9H2' />
-                  </svg>
-                </CardHeader>
-                <CardContent>
-                  <div className='text-2xl font-light'>23.61°C</div>
-                  <p className='text-xs text-muted-foreground'>
-                    Max: 25°C | Min: 12°C
-                  </p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-                  <CardTitle className='text-sm font-medium'>
-                    Temp. Hot Aisle
-                  </CardTitle>
-                  <svg
-                    xmlns='http://www.w3.org/2000/svg'
-                    viewBox='0 0 24 24'
-                    fill='none'
-                    stroke='currentColor'
-                    strokeLinecap='round'
-                    strokeLinejoin='round'
-                    strokeWidth='2'
-                    className='h-4 w-4 text-muted-foreground'
-                  >
-                    <path d='M22 12h-4l-3 9L9 3l-3 9H2' />
-                  </svg>
-                </CardHeader>
-                <CardContent>
-                  <div className='text-2xl font-light'>27.72°C</div>
-                  <p className='text-xs text-muted-foreground'>
-                    Max: 30°C | Min: 26°C
-                  </p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-                  <CardTitle className='text-sm font-medium'>
-                    Hum. Hot Aisle
-                  </CardTitle>
-                  <svg
-                    xmlns='http://www.w3.org/2000/svg'
-                    viewBox='0 0 24 24'
-                    fill='none'
-                    stroke='currentColor'
-                    strokeLinecap='round'
-                    strokeLinejoin='round'
-                    strokeWidth='2'
-                    className='h-4 w-4 text-muted-foreground'
-                  >
-                    <path d='M22 12h-4l-3 9L9 3l-3 9H2' />
-                  </svg>
-                </CardHeader>
-                <CardContent>
-                  <div className='text-2xl font-light'>51%</div>
-                  <p className='text-xs text-muted-foreground'>
-                    Max: 75% | Min: 40%
-                  </p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-                  <CardTitle className='text-sm font-medium'>
-                    Hum. Cold Aisle
-                  </CardTitle>
-                  <svg
-                    xmlns='http://www.w3.org/2000/svg'
-                    viewBox='0 0 24 24'
-                    fill='none'
-                    stroke='currentColor'
-                    strokeLinecap='round'
-                    strokeLinejoin='round'
-                    strokeWidth='2'
-                    className='h-4 w-4 text-muted-foreground'
-                  >
-                    <path d='M22 12h-4l-3 9L9 3l-3 9H2' />
-                  </svg>
-                </CardHeader>
-                <CardContent>
-                  <div className='text-2xl font-light'>60%</div>
-                  <p className='text-xs text-muted-foreground'>
-                    Max: 75% | Min: 40%
-                  </p>
-                </CardContent>
-              </Card>
+              {zones.map((z) => (
+                <ZoneCard key={z.id} zone={z} limits={env.data?.limits ?? {}} />
+              ))}
             </div>
             <div className='grid grid-cols-1 gap-4 lg:grid-cols-7'>
               <Card className='col-span-1 lg:col-span-4'>
                 <CardHeader>
-                  <CardTitle>Humidity</CardTitle>
+                  <CardTitle>Temperature, last 24 hours</CardTitle>
                 </CardHeader>
                 <CardContent className='pl-2'>
-                  <Overview />
+                  <Overview points={temperatures} unit='°C' />
                 </CardContent>
               </Card>
               <Card className='col-span-1 lg:col-span-3'>
                 <CardHeader>
-                  <CardTitle>Recent Alarms</CardTitle>
+                  <CardTitle>Alarms</CardTitle>
                   <CardDescription>
-                    You had 31 alarms this month.
+                    {alarmCount === 1
+                      ? '1 alarm in the list.'
+                      : `${alarmCount} alarms in the list.`}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>

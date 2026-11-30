@@ -1,0 +1,124 @@
+# Example /etc/dc-ems/config.yaml. Addresses are from the documentation
+# ranges (192.0.2.0/24); replace them with the plant's. Passcodes and the
+# first administrator's password go in the secrets file, never here.
+#
+# Check a configuration with:  dc-ems validate --config /etc/dc-ems/config.yaml
+
+site:
+  id: plant-1
+  name: Plant 1
+  timezone: Europe/Lisbon
+
+server:
+  # Bind to the plant LAN interface only. The service refuses 0.0.0.0
+  # unless allow_wildcard is set.
+  interface: eth0
+  port: 8443
+  tls:
+    # self_signed creates a certificate on first start, in
+    # /var/lib/dc-ems/tls. Use "files" with cert_file and key_file for a
+    # site certificate.
+    mode: self_signed
+  # The built web applications.
+  web:
+    - path: /data-centers/
+      dir: /usr/share/dc-ems/web/data-centers
+    - path: /dc-microgrid/
+      dir: /usr/share/dc-ems/web/dc-microgrid
+  # Networks allowed to read /metrics (loopback always is).
+  metrics_allow: ["192.0.2.0/24"]
+
+storage:
+  path: /var/lib/dc-ems/dc-ems.db
+  retention:
+    raw: 7d # every sample at the poll rate
+    minute: 365d # one-minute min/max/mean
+    events: 730d
+    commands: 730d
+
+secrets_file: /etc/dc-ems/secrets.yaml
+
+poll:
+  interval: 1s
+  stale_after: 3s
+  comm_loss_after: 5s
+  command_ttl: 10s
+
+log:
+  level: info
+  format: json
+
+devices:
+  # iON Smart Relay, Ethernet variant, HTTPS build with passcode.
+  - id: relay-pdu-a
+    name: PDU A relay
+    driver: ionlan
+    ionlan:
+      url: https://192.0.2.21
+      passcode_secret: relay-pdu-a
+      # The CA that signed the relay's certificate. Without it, use
+      # insecure_skip_verify only on a test bench.
+      ca_file: /etc/dc-ems/ca/semitronica-relays.pem
+      channels: { 1: Rack A1 feed, 2: Rack A2 feed, 3: CRAC 1, 4: Lighting }
+
+  # Environment sensor over Modbus TCP.
+  - id: env-a
+    name: Aisle A sensor
+    driver: modbus
+    modbus:
+      url: tcp://192.0.2.30:502
+      unit_id: 1
+      map: maps/env-sensor.yaml
+
+  # The same sensor model over RS-485:
+  # - id: env-b
+  #   name: Aisle B sensor
+  #   driver: modbus
+  #   modbus: { url: rtu:///dev/ttyUSB0, speed: 9600, parity: none, stop_bits: 1, unit_id: 2, map: maps/env-sensor.yaml }
+
+envmon:
+  zones:
+    - id: cold-a
+      name: Cold aisle A
+      kind: cold_aisle
+      temperature: env-a/inlet_temp
+      humidity: env-a/humidity
+      diff_pressure: env-a/diff_pressure
+
+alarms:
+  - id: cold-a-temperature
+    name: Cold aisle A temperature
+    point: env-a/inlet_temp
+    high: { warning: 27, critical: 32 }
+    low: { warning: 15 }
+    deadband: 0.5
+    delay: 30s
+  - id: cold-a-humidity
+    name: Cold aisle A humidity
+    point: env-a/humidity
+    high: { warning: 60 }
+    low: { warning: 20 }
+    deadband: 1
+    delay: 60s
+  - id: cold-a-dew-point
+    name: Cold aisle A dew point
+    point: env/cold-a.dew_point
+    high: { warning: 15 }
+    deadband: 0.5
+    delay: 60s
+
+# The DC microgrid module. It needs a device that publishes the bus and
+# sector points: the inverter (Modbus TCP, with the vendor's register map)
+# and the sector controllers. Name the quantities in the register maps
+# after the conventions (bus.voltage, bus.insulation, sector1.state, ...)
+# or bind them one by one under points:. See docs/register-maps.md.
+#
+# dcgrid:
+#   variant: 540
+#   bus:
+#     device: inverter
+#     points: { insulation: inverter/insulation_resistance, leakage: inverter/residual_current }
+#   insulation: { warning: 500, critical: 100 }   # kΩ
+#   leakage: { warning: 10, critical: 30 }        # mA
+#   sectors:
+#     - { id: s1, name: Sector 1, device: sector-1, index: 1 }

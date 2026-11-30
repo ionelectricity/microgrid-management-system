@@ -1,0 +1,52 @@
+# The backend for the Playwright tests (e2e/ at the repository root): the
+# simulators, a fresh database, and the built web app at /data-centers/.
+# e2e/start-backend.sh creates var/e2e and its secrets file first.
+
+site: { id: e2e, name: End-to-end tests, timezone: Europe/Lisbon }
+
+server:
+  listen: ["127.0.0.1:18443"]
+  web:
+    - { path: /data-centers/, dir: ../../dist }
+
+storage: { path: ../var/e2e/dc-ems.db }
+secrets_file: ../var/e2e/secrets.yaml
+log: { level: warn, format: text }
+poll: { interval: 500ms }
+auth:
+  # Cheap hashes keep the test fast; never use these settings in production.
+  argon2: { memory_kib: 8192, iterations: 1 }
+
+devices:
+  - id: sim-dc
+    name: Simulated DC bus
+    driver: simulator
+    simulator: { profile: dcbus, sectors: 2, seed: 3 }
+  - id: sim-room
+    name: Simulated server room
+    driver: simulator
+    simulator: { profile: datacenter, zones: 1, seed: 5 }
+
+dcgrid:
+  bus: { device: sim-dc }
+  sectors:
+    - { id: s1, name: Sector 1, device: sim-dc, index: 1 }
+    - { id: s2, name: Sector 2, device: sim-dc, index: 2 }
+
+envmon:
+  zones:
+    - id: cold-a
+      name: Cold aisle A
+      kind: cold_aisle
+      temperature: sim-room/zone1.cold.temperature
+      humidity: sim-room/zone1.cold.humidity
+
+alarms:
+  - id: cold-a-temperature
+    name: Cold aisle A temperature
+    point: sim-room/zone1.cold.temperature
+    high: { warning: 27, critical: 32 }
+  - id: zone1-leak
+    name: Zone 1 water leak
+    point: sim-room/zone1.leak
+    equals: { value: true, severity: critical }

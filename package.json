@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "format:check": "prettier --check .",
     "format": "prettier --write .",
-    "knip": "knip"
+    "knip": "knip",
+    "test:e2e": "pnpm build && playwright test"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",
@@ -46,8 +47,8 @@
     "js-cookie": "^3.0.5",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0",
     "react-day-picker": "^8.0.0",
+    "react-dom": "^19.0.0",
     "react-hook-form": "^7.54.0",
     "recharts": "^2.14.1",
     "tailwind-merge": "^2.5.5",
@@ -57,7 +58,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.16.0",
-    "@faker-js/faker": "^9.3.0",
+    "@playwright/test": "1.65.1",
     "@tanstack/eslint-plugin-query": "^5.62.1",
     "@tanstack/react-query-devtools": "^5.62.3",
     "@tanstack/router-devtools": "^1.86.1",

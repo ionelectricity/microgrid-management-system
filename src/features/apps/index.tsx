@@ -1,10 +1,13 @@
 import { useState } from 'react'
+import { formatDistanceToNow } from 'date-fns'
 import {
   IconAdjustmentsHorizontal,
   IconSortAscendingLetters,
   IconSortDescendingLetters,
 } from '@tabler/icons-react'
-import { Button } from '@/components/ui/button'
+import { useLive } from '@/api/live'
+import type { DeviceHealth } from '@/api/types'
+import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -19,33 +22,59 @@ import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
-import { apps } from './data/apps'
 
-const appText = new Map<string, string>([
-  ['all', 'All Devices'],
-  ['connected', 'Connected'],
-  ['notConnected', 'Not Connected'],
+const filterText = new Map<string, string>([
+  ['all', 'All devices'],
+  ['ok', 'Communicating'],
+  ['problem', 'With problems'],
 ])
 
+const driverText: Record<string, string> = {
+  ionlan: 'iON Smart Relay (REST)',
+  modbus: 'Modbus',
+  simulator: 'Simulator',
+}
+
+const statusText: Record<DeviceHealth['status'], string> = {
+  ok: 'Communicating',
+  degraded: 'Poll failed',
+  down: 'Not communicating',
+  connecting: 'Connecting',
+  disabled: 'Disabled',
+}
+
+function StatusBadge({ status }: { status: DeviceHealth['status'] }) {
+  const variant =
+    status === 'ok'
+      ? 'default'
+      : status === 'down' || status === 'degraded'
+        ? 'destructive'
+        : 'outline'
+  return <Badge variant={variant}>{statusText[status]}</Badge>
+}
+
 export default function Apps() {
+  const devices = useLive((s) => s.devices)
   const [sort, setSort] = useState('ascending')
-  const [appType, setAppType] = useState('all')
+  const [filter, setFilter] = useState('all')
   const [searchTerm, setSearchTerm] = useState('')
 
-  const filteredApps = apps
+  const shown = [...devices]
     .sort((a, b) =>
       sort === 'ascending'
         ? a.name.localeCompare(b.name)
         : b.name.localeCompare(a.name)
     )
-    .filter((app) =>
-      appType === 'connected'
-        ? app.connected
-        : appType === 'notConnected'
-          ? !app.connected
+    .filter((d) =>
+      filter === 'ok'
+        ? d.status === 'ok'
+        : filter === 'problem'
+          ? d.status !== 'ok' && d.status !== 'disabled'
           : true
     )
-    .filter((app) => app.name.toLowerCase().includes(searchTerm.toLowerCase()))
+    .filter((d) =>
+      `${d.name} ${d.id}`.toLowerCase().includes(searchTerm.toLowerCase())
+    )
 
   return (
     <>
@@ -61,35 +90,34 @@ export default function Apps() {
       {/* ===== Content ===== */}
       <Main fixed>
         <div>
-          <h1 className='text-2xl font-light tracking-tight'>
-            Device Integrations
-          </h1>
+          <h1 className='text-2xl font-light tracking-tight'>Devices</h1>
           <p className='text-muted-foreground'>
-            Add devices to the Digital Current EMS.
+            The devices in the backend&apos;s configuration and how each one
+            communicates.
           </p>
         </div>
         <div className='my-4 flex items-end justify-between sm:my-0 sm:items-center'>
           <div className='flex flex-col gap-4 sm:my-4 sm:flex-row'>
             <Input
-              placeholder='Filter device types...'
+              placeholder='Filter devices...'
               className='h-9 w-40 lg:w-[250px]'
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
-            <Select value={appType} onValueChange={setAppType}>
-              <SelectTrigger className='w-36'>
-                <SelectValue>{appText.get(appType)}</SelectValue>
+            <Select value={filter} onValueChange={setFilter}>
+              <SelectTrigger className='w-44'>
+                <SelectValue>{filterText.get(filter)}</SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value='all'>All Apps</SelectItem>
-                <SelectItem value='connected'>Connected</SelectItem>
-                <SelectItem value='notConnected'>Not Connected</SelectItem>
+                <SelectItem value='all'>All devices</SelectItem>
+                <SelectItem value='ok'>Communicating</SelectItem>
+                <SelectItem value='problem'>With problems</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           <Select value={sort} onValueChange={setSort}>
-            <SelectTrigger className='w-16'>
+            <SelectTrigger className='w-16' aria-label='Sort order'>
               <SelectValue>
                 <IconAdjustmentsHorizontal size={18} />
               </SelectValue>
@@ -111,30 +139,49 @@ export default function Apps() {
           </Select>
         </div>
         <Separator className='shadow' />
+        {devices.length === 0 && (
+          <p className='pt-4 text-sm text-muted-foreground'>
+            Waiting for the backend…
+          </p>
+        )}
         <ul className='faded-bottom no-scrollbar grid gap-4 overflow-auto pb-16 pt-4 md:grid-cols-2 lg:grid-cols-3'>
-          {filteredApps.map((app) => (
-            <li
-              key={app.name}
-              className='rounded-lg border p-4 hover:shadow-md'
-            >
-              <div className='mb-8 flex items-center justify-between'>
-                <div
-                  className={`flex size-10 items-center justify-center rounded-lg bg-muted p-2`}
-                >
-                  {app.logo}
+          {shown.map((d) => (
+            <li key={d.id} className='rounded-lg border p-4'>
+              <div className='mb-4 flex items-start justify-between gap-2'>
+                <div>
+                  <h2 className='font-medium'>{d.name}</h2>
+                  <p className='text-xs text-muted-foreground'>
+                    {d.id} · {driverText[d.driver] ?? d.driver}
+                  </p>
                 </div>
-                <Button
-                  variant='outline'
-                  size='sm'
-                  className={`${app.connected ? 'border border-blue-300 bg-blue-50 hover:bg-blue-100 dark:border-blue-700 dark:bg-blue-950 dark:hover:bg-blue-900' : ''}`}
-                >
-                  {app.connected ? 'Connected' : 'Connect'}
-                </Button>
+                <StatusBadge status={d.status} />
               </div>
-              <div>
-                <h2 className='mb-1 font-medium'>{app.name}</h2>
-                <p className='line-clamp-2 text-gray-500'>{app.desc}</p>
-              </div>
+              <dl className='grid grid-cols-2 gap-x-4 gap-y-1 text-sm'>
+                <dt className='text-muted-foreground'>Points</dt>
+                <dd className='tabular-nums'>{d.points}</dd>
+                <dt className='text-muted-foreground'>Poll</dt>
+                <dd className='tabular-nums'>
+                  every {d.pollIntervalMs / 1000} s, {d.latencyMs.toFixed(0)} ms
+                </dd>
+                <dt className='text-muted-foreground'>Last answer</dt>
+                <dd>
+                  {d.lastSuccess
+                    ? formatDistanceToNow(new Date(d.lastSuccess), {
+                        addSuffix: true,
+                      })
+                    : 'never'}
+                </dd>
+              </dl>
+              {d.simulated && (
+                <p className='mt-3 text-xs text-sky-700 dark:text-sky-300'>
+                  Simulator: its values are not measurements.
+                </p>
+              )}
+              {d.lastError && (
+                <p className='mt-3 break-words text-xs text-destructive'>
+                  {d.lastError}
+                </p>
+              )}
             </li>
           ))}
         </ul>

@@ -1,36 +1,34 @@
 import {
-  // IconCash,
-  IconUsers, // IconShield,
-  IconUsersGroup,
+  IconEye,
+  IconTool,
+  IconUserCog,
   IconUserShield,
 } from '@tabler/icons-react'
 
-// import { UserStatus } from './schema'
-
-// export const callTypes = new Map<UserStatus, string>([
-//   ['active', 'bg-teal-100/30 text-teal-900 dark:text-teal-200 border-teal-200'],
-//   ['inactive', 'bg-neutral-300/40 border-neutral-300'],
-//   ['invited', 'bg-sky-200/40 text-sky-900 dark:text-sky-100 border-sky-300'],
-//   [
-//     'suspended',
-//     'bg-destructive/10 dark:bg-destructive/50 text-destructive dark:text-primary border-destructive/10',
-//   ],
-// ])
-
+// The backend's roles, lowest first. Each includes the ones before it.
 export const userTypes = [
+  {
+    label: 'Viewer',
+    value: 'viewer',
+    icon: IconEye,
+    desc: 'Sees values, trends, alarms and logs.',
+  },
+  {
+    label: 'Operator',
+    value: 'operator',
+    icon: IconUserCog,
+    desc: 'Also acknowledges alarms and operates relays and sectors.',
+  },
+  {
+    label: 'Maintenance',
+    value: 'maintenance',
+    icon: IconTool,
+    desc: 'Also changes setpoints and relay modes.',
+  },
   {
     label: 'Admin',
     value: 'admin',
     icon: IconUserShield,
-  },
-  {
-    label: 'Editor',
-    value: 'editor',
-    icon: IconUsersGroup,
-  },
-  {
-    label: 'Viewer',
-    value: 'viewer',
-    icon: IconUsers,
+    desc: 'Also manages users.',
   },
 ] as const

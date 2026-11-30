@@ -1,8 +1,8 @@
 import React, { useState } from 'react'
+import type { User } from '@/api/types'
 import useDialogState from '@/hooks/use-dialog-state'
-import { User } from '../data/schema'
 
-type UsersDialogType = 'invite' | 'add' | 'edit' | 'delete'
+type UsersDialogType = 'add' | 'edit' | 'delete'
 
 interface UsersContextType {
   open: UsersDialogType | null

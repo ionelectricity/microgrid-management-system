@@ -1,8 +1,8 @@
 import React, { useState } from 'react'
+import type { Alarm } from '@/api/types'
 import useDialogState from '@/hooks/use-dialog-state'
-import { Alarm } from '../data/schema'
 
-type AlarmsDialogType = 'create' | 'update' | 'delete' | 'import'
+type AlarmsDialogType = 'ack' | 'shelve'
 
 interface AlarmsContextType {
   open: AlarmsDialogType | null

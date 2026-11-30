@@ -1,3 +1,7 @@
+import { useQuery } from '@tanstack/react-query'
+import { api } from '@/api/client'
+import type { User } from '@/api/types'
+import { useHasRole } from '@/hooks/use-role'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
@@ -8,12 +12,14 @@ import { UsersDialogs } from './components/users-dialogs'
 import { UsersPrimaryButtons } from './components/users-primary-buttons'
 import { UsersTable } from './components/users-table'
 import UsersProvider from './context/users-context'
-import { userListSchema } from './data/schema'
-import { users } from './data/users'
 
 export default function Users() {
-  // Parse user list
-  const userList = userListSchema.parse(users)
+  const isAdmin = useHasRole('admin')
+  const users = useQuery({
+    queryKey: ['users'],
+    queryFn: async () => (await api.get<User[]>('/users')).data,
+    enabled: isAdmin,
+  })
 
   return (
     <UsersProvider>
@@ -28,15 +34,27 @@ export default function Users() {
       <Main>
         <div className='mb-2 flex flex-wrap items-center justify-between space-y-2'>
           <div>
-            <h2 className='text-2xl font-light tracking-tight'>User List</h2>
+            <h2 className='text-2xl font-light tracking-tight'>Users</h2>
             <p className='text-muted-foreground'>
-              Manage your users and their roles here.
+              Local accounts of this installation and their roles.
             </p>
           </div>
-          <UsersPrimaryButtons />
+          {isAdmin && <UsersPrimaryButtons />}
         </div>
         <div className='-mx-4 flex-1 overflow-auto px-4 py-1 lg:flex-row lg:space-x-12 lg:space-y-0'>
-          <UsersTable data={userList} columns={columns} />
+          {!isAdmin && (
+            <p className='text-sm text-muted-foreground'>
+              Only administrators manage users.
+            </p>
+          )}
+          {isAdmin && users.isError && (
+            <p className='text-sm text-destructive'>
+              The users could not be loaded.
+            </p>
+          )}
+          {isAdmin && users.data && (
+            <UsersTable data={users.data} columns={columns} />
+          )}
         </div>
       </Main>
 
