@@ -56,6 +56,8 @@ type Config struct {
 	// slots.
 	Tariffs *Tariffs `yaml:"tariffs"`
 	Plans   []Plan   `yaml:"plans"`
+	// OCPP is the central system for charge points (driver ocpp).
+	OCPP *OCPP `yaml:"ocpp"`
 	// SecretsFile holds device passcodes and the first administrator's
 	// password. It lives outside the repository, readable only by the
 	// service user.
@@ -206,7 +208,7 @@ const (
 	DriverMbmd      = "mbmd"
 )
 
-const driverList = "ionlan, modbus, sunspec, mbmd, snmp, evcc or simulator"
+const driverList = "ionlan, modbus, sunspec, mbmd, snmp, evcc, ocpp or simulator"
 
 // Device is one polled device.
 type Device struct {
@@ -232,6 +234,7 @@ type Device struct {
 	SunSpec   *SunSpecDevice `yaml:"sunspec"`
 	EVCC      *EVCCDevice    `yaml:"evcc"`
 	Mbmd      *MbmdDevice    `yaml:"mbmd"`
+	OCPP      *OCPPDevice    `yaml:"ocpp"`
 }
 
 // CommsAlarmEnabled reports whether a comms-loss alarm is wanted.
@@ -633,6 +636,26 @@ func (c *Config) validate(v *validator) {
 	}
 	c.System.validate(v)
 	c.Energy.validate(v)
+	stations := map[string]string{}
+	for i := range c.Devices {
+		d := &c.Devices[i]
+		if d.Driver != DriverOCPP || d.OCPP == nil {
+			continue
+		}
+		if c.OCPP == nil {
+			v.add(fmt.Sprintf("devices[%d]", i), "driver ocpp needs the ocpp section, where the stations connect")
+		}
+		if other, ok := stations[d.OCPP.StationID]; ok {
+			v.add(fmt.Sprintf("devices[%d].ocpp.station_id", i), "%q is also %s's", d.OCPP.StationID, other)
+		}
+		stations[d.OCPP.StationID] = d.ID
+	}
+	if c.OCPP != nil {
+		c.OCPP.validate(v, c.Server.AllowWildcard)
+		if c.OCPP.TLS && c.Server.TLS.Mode == TLSOff {
+			v.add("ocpp.tls", "needs the server's certificate: server.tls.mode self_signed or files")
+		}
+	}
 	if c.Tariffs != nil {
 		c.Tariffs.validate(v, c)
 	}
@@ -729,7 +752,7 @@ var ReservedIDs = map[string]bool{"dc": true, "env": true, "site": true, "snmp":
 
 func (d *Device) validate(v *validator, path string) {
 	blocks := 0
-	for _, b := range []bool{d.IonLAN != nil, d.Modbus != nil, d.Simulator != nil, d.SNMP != nil, d.SunSpec != nil, d.EVCC != nil, d.Mbmd != nil} {
+	for _, b := range []bool{d.IonLAN != nil, d.Modbus != nil, d.Simulator != nil, d.SNMP != nil, d.SunSpec != nil, d.EVCC != nil, d.Mbmd != nil, d.OCPP != nil} {
 		if b {
 			blocks++
 		}
@@ -777,6 +800,12 @@ func (d *Device) validate(v *validator, path string) {
 			return
 		}
 		d.Mbmd.validate(v, path+".mbmd")
+		return
+	case DriverOCPP:
+		if d.OCPP == nil {
+			d.OCPP = &OCPPDevice{}
+		}
+		d.OCPP.validate(v, path+".ocpp", d.ID)
 		return
 	case DriverEVCC:
 		if d.EVCC == nil {
@@ -972,6 +1001,9 @@ func (c *Config) loadExternal() error {
 		}
 		if d.EVCC != nil {
 			need(p+".evcc.token_secret", d.EVCC.TokenSecret)
+		}
+		if d.OCPP != nil {
+			need(p+".ocpp.password_secret", d.OCPP.PasswordSecret)
 		}
 	}
 	if n := c.Notifications; n != nil {

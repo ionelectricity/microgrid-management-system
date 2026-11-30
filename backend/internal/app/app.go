@@ -16,6 +16,7 @@ import (
 	"github.com/sampaio96/modsecur-ems/backend/internal/adapter"
 	"github.com/sampaio96/modsecur-ems/backend/internal/adapter/drivers"
 	"github.com/sampaio96/modsecur-ems/backend/internal/adapter/evcc"
+	"github.com/sampaio96/modsecur-ems/backend/internal/adapter/ocpp"
 	"github.com/sampaio96/modsecur-ems/backend/internal/alarm"
 	"github.com/sampaio96/modsecur-ems/backend/internal/api"
 	"github.com/sampaio96/modsecur-ems/backend/internal/auth"
@@ -55,6 +56,8 @@ type App struct {
 	cancel    context.CancelFunc
 	wg        sync.WaitGroup
 	http      *http.Server
+	ocpp      *ocpp.CentralSystem
+	ocppLns   []net.Listener
 }
 
 // Build creates every part from a configuration but starts nothing that
@@ -89,13 +92,14 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, version st
 	h := hub.New()
 	reg.GaugeFunc("dcems_points", "Points in the live table.", func() float64 { return float64(h.Len()) })
 
+	cs := ocpp.New(cfg, d, log)
 	ads := map[string]adapter.Adapter{}
 	for i := range cfg.Devices {
 		dev := &cfg.Devices[i]
 		if dev.Disabled {
 			continue
 		}
-		ad, err := drivers.New(cfg, dev, log)
+		ad, err := drivers.New(cfg, dev, log, drivers.Deps{OCPP: cs})
 		if err != nil {
 			return nil, fmt.Errorf("device %s: %w", dev.ID, err)
 		}
@@ -315,7 +319,7 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, version st
 		Started: started, TLS: tlsCfg != nil, Notifications: disp, NotificationLog: nstore, Schedules: scheds,
 		SelfMon: self, SNMPAgent: agent, Traps: traps, SNTPServer: sntpSrv, ClockMonitor: clockMon, Timers: timers, Energy: en,
 		Tariffs: tariffs, Plans: plans}
-	a := &App{Services: s, Handler: api.New(s, log).Handler(), Addrs: addrs, log: log, tls: tlsCfg}
+	a := &App{Services: s, Handler: api.New(s, log).Handler(), Addrs: addrs, log: log, tls: tlsCfg, ocpp: cs}
 	ok = true
 	return a, nil
 }
@@ -370,6 +374,19 @@ func (a *App) Start() error {
 		}
 		a.listeners = append(a.listeners, ln)
 	}
+	if a.ocpp != nil {
+		for _, addr := range a.Services.Config.OCPP.Listen {
+			ln, err := net.Listen("tcp", addr)
+			if err != nil {
+				a.closeListeners()
+				return fmt.Errorf("ocpp: %w", err)
+			}
+			if a.Services.Config.OCPP.TLS && a.tls != nil {
+				ln = tls.NewListener(ln, a.tls)
+			}
+			a.ocppLns = append(a.ocppLns, ln)
+		}
+	}
 	a.ctx, a.cancel = context.WithCancel(context.Background())
 	s := a.Services
 	if err := s.SelfMon.Begin(a.ctx); err != nil {
@@ -409,6 +426,16 @@ func (a *App) Start() error {
 		a.goRun(func(ctx context.Context) { s.ClockMonitor.Run(ctx) })
 	}
 	a.goRun(a.housekeeping)
+	if a.ocpp != nil {
+		a.ocpp.Start(a.ocppLns)
+		for _, ln := range a.ocppLns {
+			scheme := "ws"
+			if s.Config.OCPP.TLS {
+				scheme = "wss"
+			}
+			a.log.Info("ocpp central system listening", "url", scheme+"://"+ln.Addr().String()+s.Config.OCPP.Path+"<station_id>")
+		}
+	}
 	a.http = &http.Server{Handler: a.Handler, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute,
 		ErrorLog: slog.NewLogLogger(a.log.Handler(), slog.LevelDebug)}
 	for _, ln := range a.listeners {
@@ -449,6 +476,10 @@ func (a *App) closeListeners() {
 		_ = ln.Close()
 	}
 	a.listeners = nil
+	for _, ln := range a.ocppLns {
+		_ = ln.Close()
+	}
+	a.ocppLns = nil
 }
 
 // housekeeping ends shelving, prunes old records and sessions.
@@ -496,6 +527,9 @@ func (a *App) Stop(timeout time.Duration) error {
 		_ = a.http.Shutdown(ctx)
 	}
 	s := a.Services
+	if a.ocpp != nil {
+		a.ocpp.Stop()
+	}
 	s.Journal.Post(journal.Event{Kind: journal.KindSystem, Severity: journal.Info, Message: "dc-ems stopping"})
 	if a.cancel != nil {
 		a.cancel()
