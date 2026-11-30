@@ -27,7 +27,7 @@ A device that stops answering raises a critical communication alarm. Its values 
 The dashboard shows the whole site, live:
 
 - **Environment**: each zone's temperature against its limits, humidity and dew point, the active alarms, and the temperatures of the last 24 hours.
-- **Power**: the UPSs (on mains or on battery, charge, runtime, load, voltages, battery temperature), the inverters and batteries (Deye, SunSpec), evcc with its loadpoints, the iON relays with their channels, the DC microgrid with its bus band and sectors, and PUE.
+- **Power**: the UPSs (on mains or on battery, charge, runtime, load, voltages, battery temperature), the inverters and batteries (Deye, SunSpec), evcc with its loadpoints, the PSUs, PDUs and meters with what they measure, the iON relays with their channels, the DC microgrid with its bus band and sectors, and PUE.
 - **Security**: door, leak, smoke and fire contacts, active ones first, with their alarms.
 - **IO**: the dry-contact inputs and outputs, and the timers that switch outputs.
 

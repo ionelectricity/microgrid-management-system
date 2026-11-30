@@ -2,7 +2,13 @@ import { energyDevices, relayDevices, upsDevices } from '@/api/catalog'
 import { formatValue } from '@/api/format'
 import { useLive, usePoint } from '@/api/live'
 import { useEnv, useSite } from '@/api/queries'
-import type { DCView, DeviceHealth, PointState, SectorView } from '@/api/types'
+import type {
+  DCView,
+  DeviceHealth,
+  PointMeta,
+  PointState,
+  SectorView,
+} from '@/api/types'
 import { useHasRole, useRoleCheck } from '@/hooks/use-role'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -534,6 +540,70 @@ function RelayCard({ dev }: { dev: DeviceHealth }) {
   )
 }
 
+// Power devices without a card of their own (PSUs, rack PDUs, meters, or an
+// inverter with a custom register map) get a card listing what they
+// measure, by their category in config.yaml.
+const powerCategories: Record<string, string> = {
+  psu: 'PSU',
+  pdu: 'PDU',
+  meter: 'Meter',
+  battery: 'Battery',
+  inverter: 'Inverter',
+}
+
+function showValue(p: PointState | undefined, m: PointMeta) {
+  if (!p || p.value === null || p.value === undefined) return '—'
+  let text: string
+  if (typeof p.value === 'boolean') text = p.value ? 'yes' : 'no'
+  else if (typeof p.value === 'number') {
+    const a = Math.abs(p.value)
+    text = formatValue(
+      { ...p, unit: p.unit ?? m.unit },
+      Number.isInteger(p.value) || a >= 100 ? 0 : a >= 10 ? 1 : 2
+    )
+  } else text = String(p.value)
+  return p.quality === 'stale' || p.quality === 'bad'
+    ? `${text} (${p.quality})`
+    : text
+}
+
+function PowerDeviceCard({
+  dev,
+  metas,
+}: {
+  dev: DeviceHealth
+  metas: PointMeta[]
+}) {
+  const live = useLive((s) => s.points)
+  const shown = metas.slice(0, 12)
+  return (
+    <Card data-testid={`power-${dev.id}`}>
+      <CardHeader className='pb-2'>
+        <CardTitle className='text-sm font-medium'>{dev.name}</CardTitle>
+        <CardDescription>
+          {[powerCategories[dev.category ?? ''], dev.location]
+            .filter(Boolean)
+            .join(' · ')}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className='space-y-1'>
+        {shown.map((m) => (
+          <Row
+            key={m.key}
+            label={m.name ?? m.key.slice(m.key.indexOf('/') + 1)}
+            value={showValue(live[m.key], m)}
+          />
+        ))}
+        {metas.length > shown.length && (
+          <p className='pt-1 text-xs text-muted-foreground'>
+            {metas.length - shown.length} more on the Devices page
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
 // PowerTab is the power side of the site: UPSs and PSUs, the DC microgrid
 // with its sectors, inverters, batteries and evcc, and the AC circuits of
 // the relays.
@@ -549,6 +619,22 @@ export function PowerTab() {
   const energy = energyDevices(points, dcDevice)
   const relays = relayDevices(devices)
   const pue = env.data?.pue
+  const covered = new Set<string | undefined>([
+    ...ups,
+    ...energy.map((e) => e.id),
+    ...relays.map((d) => d.id),
+    dcDevice,
+  ])
+  const others = devices
+    .filter((d) => powerCategories[d.category ?? ''] && !covered.has(d.id))
+    .map((d) => ({
+      dev: d,
+      metas: points.filter(
+        (m) =>
+          m.key.startsWith(`${d.id}/`) &&
+          !/^(comm|clock)\./.test(m.key.slice(d.id.length + 1))
+      ),
+    }))
   return (
     <div className='space-y-4'>
       {(ups.length > 0 || pue) && (
@@ -585,17 +671,26 @@ export function PowerTab() {
           ))}
         </div>
       )}
+      {others.length > 0 && (
+        <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
+          {others.map((o) => (
+            <PowerDeviceCard key={o.dev.id} dev={o.dev} metas={o.metas} />
+          ))}
+        </div>
+      )}
       {relays.map((d) => (
         <RelayCard key={d.id} dev={d} />
       ))}
       {ups.length === 0 &&
         !dc &&
         energy.length === 0 &&
-        relays.length === 0 && (
+        relays.length === 0 &&
+        others.length === 0 && (
           <p className='text-sm text-muted-foreground'>
             No power devices are configured: UPSs (driver snmp with
             maps/snmp/ups-mib.yaml), inverters (sunspec, or modbus with a Deye
-            map), evcc, iON Smart Relays, or the dcgrid module.
+            map), evcc, iON Smart Relays, the dcgrid module, or devices with
+            category psu, pdu or meter.
           </p>
         )}
     </div>

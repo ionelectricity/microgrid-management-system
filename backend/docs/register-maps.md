@@ -133,6 +133,7 @@ Name quantities after these conventions and they show up in the right place, wit
 | `ups.*`, such as `ups.output.on_battery`, `ups.battery.charge`, `ups.output.load` | Power tab, UPS card (the names of the UPS-MIB maps) |
 | `grid.power`, `pv.power`, `ac.power`, `home.power`, `battery.soc`, `battery.power`, `bms.soc` (kW, %) | Power tab, energy card of the device |
 | `lp<n>.charge_power`, `lp<n>.mode` | Power tab, evcc loadpoints |
+| any points of a device with `category: psu`, `pdu` or `meter` (or `inverter`, `battery` without the quantities above) | Power tab, a card listing them |
 | booleans with `door`, `leak`, `smoke`, `fire`, `motion`, `tamper`, `intrusion` or `flood` in the quantity or name | Security tab |
 | booleans named `io.*`, `di<n>`, `do<n>`, `input*`, `output*` | IO tab: inputs if read-only, outputs if writable |
 
