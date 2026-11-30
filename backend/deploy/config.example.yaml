@@ -293,3 +293,70 @@ audit:
 #     points: { voltage: deye/battery.voltage, current: deye/battery.current }
 #   sectors:
 #     - { id: s1, name: Sector 1, device: sector-1, index: 1 }
+
+# Energy in 15-minute slots (docs/energy.md). The meters are found by
+# point name: deye.grid, deye.pv and deye.battery from the inverter above.
+energy:
+  auto: true
+  # exclude: ["evcc.*"]   # a second device reading the same flows
+
+# The grid and feed-in tariffs. Fill in the contract's prices before
+# enabling: costs are computed from them.
+#
+# tariffs:
+#   currency: EUR
+#   grid:
+#     periods:
+#       - { name: peak, days: [weekdays], from: "09:00", to: "12:00", price: <EUR/kWh> }
+#       - { name: off-peak, from: "22:00", to: "08:00", price: <EUR/kWh> }
+#       - { name: standard, price: <EUR/kWh> }
+#   feedin: { fixed: <EUR/kWh> }
+#
+# A plan: charge the Force H3 from the grid in the cheapest two hours
+# before 07:00 on weekdays (the battery modes are for the maintenance
+# role).
+#
+# plans:
+#   - id: night-charge
+#     name: Night charge in the cheapest slots
+#     by: "07:00"
+#     days: [weekdays]
+#     window: 9h
+#     duration: 2h
+#     role: maintenance
+#     start: { action: battery.mode.charge, target: deye }
+#     stop: { action: battery.mode.normal, target: deye }
+
+# OCPP charge points connect to dc-ems at ws://192.0.2.10:8887/ocpp/<station_id>
+# (docs/drivers.md). Add each as a device with driver ocpp.
+#
+# ocpp:
+#   listen: ["192.0.2.10:8887"]
+#
+# Circuits keep the charge points within the ratings above them. Use the
+# breaker's and the cable's ratings.
+#
+# circuits:
+#   - id: car-park
+#     name: Car park feeder
+#     max_current: <A per phase>
+#     loads: [{ device: carport }]
+
+# A drawing of the room with live markers (docs/floorplans-and-reports.md).
+#
+# floorplans:
+#   - id: room1
+#     name: Room 1
+#     image: floorplans/room1.svg
+#     width: 1200
+#     height: 700
+#     markers:
+#       - { x: 300, y: 230, label: Cold aisle A, points: [env-a/inlet_temp, env-a/humidity] }
+
+# The site report, made after each period, kept and e-mailed. The
+# service may only write under /var/lib/dc-ems.
+#
+# reports:
+#   archive_dir: /var/lib/dc-ems/reports
+#   schedules:
+#     - { id: monthly, name: Monthly site report, period: month, at: "07:00", channels: [duty-email] }
