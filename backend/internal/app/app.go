@@ -196,12 +196,27 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, version st
 		return nil, err
 	}
 	eng.SetSuppressor(func(r *alarm.Rule, at time.Time) bool { return scheds.Ignored(r.ID, r.Key, at) })
+	// One SNMP engine for the agent and the trap channels, so that a
+	// manager knows dc-ems by one engine ID.
+	needEngine := cfg.SNMP != nil && cfg.SNMP.Agent != nil
+	if cfg.Notifications != nil {
+		for _, ch := range cfg.Notifications.Channels {
+			needEngine = needEngine || ch.SNMPTrap != nil
+		}
+	}
+	var snmpEngine *snmp.Engine
+	if needEngine {
+		if snmpEngine, err = snmp.LoadEngine(ctx, d); err != nil {
+			return nil, fmt.Errorf("snmp engine: %w", err)
+		}
+		log.Info("snmp engine", "engine_id", fmt.Sprintf("%x", snmpEngine.ID), "boots", snmpEngine.Boots)
+	}
 	senders := map[string]notification.Sender{}
 	if cfg.Notifications != nil {
 		for i := range cfg.Notifications.Channels {
 			ch := &cfg.Notifications.Channels[i]
 			if ch.SNMPTrap != nil {
-				s, err := snmp.NewTrapSender(ch.SNMPTrap, cfg)
+				s, err := snmp.NewTrapSender(ch.SNMPTrap, cfg, snmpEngine)
 				if err != nil {
 					return nil, fmt.Errorf("notification channel %s: %w", ch.ID, err)
 				}
@@ -244,7 +259,7 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, version st
 	var agent *snmp.Agent
 	if cfg.SNMP != nil && cfg.SNMP.Agent != nil {
 		agent, err = snmp.NewAgent(ctx, snmp.Sources{Config: cfg, Hub: h, Alarms: eng, Journal: j, Version: version,
-			Interval: col.PollInterval}, d, log)
+			Interval: col.PollInterval, Engine: snmpEngine}, d, log)
 		if err != nil {
 			return nil, fmt.Errorf("snmp agent: %w", err)
 		}

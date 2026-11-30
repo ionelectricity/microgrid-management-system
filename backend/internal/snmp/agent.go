@@ -44,9 +44,12 @@ type Agent struct {
 // NewAgent prepares the agent; Start opens its sockets.
 func NewAgent(ctx context.Context, src Sources, d *db.DB, log *slog.Logger) (*Agent, error) {
 	cfg := src.Config.SNMP.Agent
-	engine, err := LoadEngine(ctx, d)
-	if err != nil {
-		return nil, err
+	engine := src.Engine
+	if engine == nil {
+		var err error
+		if engine, err = LoadEngine(ctx, d); err != nil {
+			return nil, err
+		}
 	}
 	ix, err := newIndexer(ctx, d)
 	if err != nil {

@@ -316,8 +316,12 @@ snmp:
 	waitFor("snmp/trap.ups-a-on-battery", true)
 
 	// Our own trap channel drives the clear_oid rule.
+	engine, err := LoadEngine(ctx, d)
+	if err != nil {
+		t.Fatal(err)
+	}
 	ch := &config.SNMPTrapChannel{Target: "127.0.0.1:" + strconv.Itoa(port), Version: "v2c", CommunitySecret: "trapc"}
-	ts, err := NewTrapSender(ch, cfg)
+	ts, err := NewTrapSender(ch, cfg, engine)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -331,9 +335,24 @@ snmp:
 		t.Fatal(err)
 	}
 	waitFor("snmp/peer.alarm", false)
+	// And over SNMPv3, from the engine the agent uses.
+	ch3 := &config.SNMPTrapChannel{Target: ch.Target, Version: "v3",
+		User: &config.SNMPUser{Name: "ups", Auth: "sha", AuthSecret: "auth", Priv: "aes", PrivSecret: "priv"}}
+	ts3, err := NewTrapSender(ch3, cfg, engine)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ts3.Send(ctx, &notification.Message{Event: notification.EventRaise, Alarm: al, Site: cfg.Site}); err != nil {
+		t.Fatal(err)
+	}
+	waitFor("snmp/peer.alarm", true)
+	if _, err := ts.Send(ctx, &notification.Message{Event: notification.EventClear, Alarm: al, Site: cfg.Site}); err != nil {
+		t.Fatal(err)
+	}
+	waitFor("snmp/peer.alarm", false)
 	time.Sleep(600 * time.Millisecond)
 	evs, err := j.List(ctx, journal.Filter{Kinds: []string{journal.KindTrap}})
-	if err != nil || len(evs) != 4 || !strings.Contains(evs[3].Message, "upsTrapOnBattery from 127.0.0.1") {
+	if err != nil || len(evs) != 6 || !strings.Contains(evs[5].Message, "upsTrapOnBattery from 127.0.0.1") {
 		t.Fatalf("%v %+v", err, evs)
 	}
 }

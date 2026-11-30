@@ -203,6 +203,9 @@ type Sources struct {
 	// Interval returns a device's poll interval, for the sensors' update
 	// rate.
 	Interval func(device string) time.Duration
+	// Engine is the SNMP engine, shared with the trap sender. Default:
+	// loaded from the database.
+	Engine *Engine
 }
 
 // builder makes trees.

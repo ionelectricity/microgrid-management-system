@@ -17,15 +17,21 @@ import (
 // TrapSender is the snmp_trap notification channel: it sends the
 // SEMITRONICA-DC-EMS-MIB notifications to a management system.
 type TrapSender struct {
-	ch      *config.SNMPTrapChannel
-	root    *config.Config
-	host    string
-	port    uint16
-	started time.Time
+	ch     *config.SNMPTrapChannel
+	root   *config.Config
+	engine *Engine
+	host   string
+	port   uint16
 }
 
-// NewTrapSender returns the sender of a channel.
-func NewTrapSender(ch *config.SNMPTrapChannel, root *config.Config) (*TrapSender, error) {
+// NewTrapSender returns the sender of a channel. The notifications come
+// from engine, the agent's: an SNMPv3 notification is sent by its
+// authoritative engine, and the boot counter that LoadEngine keeps lets a
+// manager accept them again after a restart.
+func NewTrapSender(ch *config.SNMPTrapChannel, root *config.Config, engine *Engine) (*TrapSender, error) {
+	if engine == nil {
+		return nil, fmt.Errorf("snmp_trap target %q: no SNMP engine", ch.Target)
+	}
 	host, port := ch.Target, "162"
 	if h, p, err := net.SplitHostPort(ch.Target); err == nil {
 		host, port = h, p
@@ -34,7 +40,7 @@ func NewTrapSender(ch *config.SNMPTrapChannel, root *config.Config) (*TrapSender
 	if err != nil {
 		return nil, fmt.Errorf("snmp_trap target %q: bad port", ch.Target)
 	}
-	return &TrapSender{ch: ch, root: root, host: host, port: uint16(n), started: time.Now()}, nil
+	return &TrapSender{ch: ch, root: root, engine: engine, host: host, port: uint16(n)}, nil
 }
 
 // Send implements notification.Sender.
@@ -50,8 +56,8 @@ func (s *TrapSender) Send(ctx context.Context, m *notification.Message) (string,
 		g.Version, g.SecurityModel, g.MsgFlags = gosnmp.Version3, gosnmp.UserSecurityModel, msgFlags(s.ch.User)
 		sp := usm(s.ch.User, s.root, g.Logger)
 		// Traps are sent by the authoritative engine: this one.
-		sp.AuthoritativeEngineID = senderEngineID(s.root)
-		sp.AuthoritativeEngineBoots, sp.AuthoritativeEngineTime = 1, uint32(time.Since(s.started)/time.Second)
+		sp.AuthoritativeEngineID = s.engine.ID
+		sp.AuthoritativeEngineBoots, sp.AuthoritativeEngineTime = s.engine.Boots, s.engine.Time()
 		g.SecurityParameters = sp
 	}
 	if err := g.Connect(); err != nil {
@@ -88,21 +94,11 @@ func (s *TrapSender) Send(ctx context.Context, m *notification.Message) (string,
 		vars = []gosnmp.SnmpPDU{{Name: OIDDcEmsSite.Append(1, 0).Dotted(), Type: gosnmp.OctetString, Value: m.Site.ID}}
 	}
 	pdus := append([]gosnmp.SnmpPDU{
-		{Name: OIDSysUpTime.Dotted(), Type: gosnmp.TimeTicks, Value: uint32(time.Since(s.started) / (10 * time.Millisecond))},
+		{Name: OIDSysUpTime.Dotted(), Type: gosnmp.TimeTicks, Value: s.engine.Ticks()},
 		{Name: OIDSnmpTrapOID.Dotted(), Type: gosnmp.ObjectIdentifier, Value: trapOID.Dotted()},
 	}, vars...)
 	if _, err := g.SendTrap(gosnmp.SnmpTrap{Variables: pdus}); err != nil {
 		return "", err
 	}
 	return s.ch.Target, nil
-}
-
-// senderEngineID is a stable engine ID for v3 notifications when the agent
-// is not running: the enterprise number, format 4 (text), the site id.
-func senderEngineID(c *config.Config) string {
-	id := c.Site.ID
-	if len(id) > 27 {
-		id = id[:27]
-	}
-	return string([]byte{0x80, 0x01, 0x07, 0xbe, 4}) + id
 }
