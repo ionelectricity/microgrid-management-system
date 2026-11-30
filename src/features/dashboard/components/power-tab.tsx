@@ -3,7 +3,7 @@ import { formatValue } from '@/api/format'
 import { useLive, usePoint } from '@/api/live'
 import { useEnv, useSite } from '@/api/queries'
 import type { DCView, DeviceHealth, PointState, SectorView } from '@/api/types'
-import { useHasRole } from '@/hooks/use-role'
+import { useHasRole, useRoleCheck } from '@/hooks/use-role'
 import { Badge } from '@/components/ui/badge'
 import {
   Card,
@@ -353,6 +353,7 @@ function EnergyCard({
   dev?: DeviceHealth
 }) {
   const canCommand = useHasRole('operator')
+  const allows = useRoleCheck()
   const pv = usePoint(keys['pv.power'] ?? keys['ac.power'])
   const soc = usePoint(keys['battery.soc'] ?? keys['bms.soc'])
   const bat = usePoint(keys['battery.power'])
@@ -360,9 +361,10 @@ function EnergyCard({
   const home = usePoint(keys['home.power'])
   const batKW = num(bat)
   const gridKW = num(grid)
-  const modes = deyeModes.filter((m) =>
-    dev?.actions?.some((a) => a.name === m.action)
-  )
+  const modes = deyeModes.flatMap((m) => {
+    const a = dev?.actions?.find((x) => x.name === m.action)
+    return a ? [{ ...m, minRole: a.minRole, description: a.description }] : []
+  })
   return (
     <Card data-testid={`energy-${id}`}>
       <CardHeader className='pb-2'>
@@ -420,13 +422,10 @@ function EnergyCard({
                 key={m.action}
                 size='sm'
                 variant='outline'
-                disabled={!canCommand}
+                disabled={!allows(m.minRole)}
                 request={{ action: m.action, target: id }}
                 title={`Battery mode: ${m.label}`}
-                description={
-                  dev?.actions?.find((a) => a.name === m.action)?.description ??
-                  ''
-                }
+                description={m.description}
               >
                 {m.label}
               </CommandButton>

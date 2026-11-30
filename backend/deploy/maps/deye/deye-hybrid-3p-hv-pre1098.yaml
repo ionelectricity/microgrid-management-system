@@ -178,6 +178,7 @@ derived:
 commands:
   - action: battery.mode.normal
     description: Normal operation within the time-of-use program, discharging down to minsoc (evcc battery mode 1).
+    min_role: maintenance
     writes:
       - { register: 40128, value: "${minsoc}", note: "127 Battery Grid Charging Start" }
       - { register: 40167, value: "${minsoc}", note: "166 Program 1 SOC" }
@@ -191,6 +192,7 @@ commands:
       - { register: 40110, value: "${maxdischargecurrent}", note: "109 Battery Max Discharging Current" }
   - action: battery.mode.hold
     description: Keep the battery from discharging (evcc battery mode 2).
+    min_role: maintenance
     writes:
       - { register: 40128, value: "${minsoc}", note: "127 Battery Grid Charging Start" }
       - { register: 40167, value: "${minsoc}", note: "166 Program 1 SOC" }
@@ -203,6 +205,7 @@ commands:
       - { register: 40110, value: 0, note: "109 Battery Max Discharging Current" }
   - action: battery.mode.charge
     description: Charge the battery from the grid up to maxsoc (evcc battery mode 3).
+    min_role: maintenance
     writes:
       - { register: 40129, value: "${gridchargecurrent}", note: "128 Battery Grid Charging Current" }
       - { register: 40128, value: "${maxsoc}", note: "127 Battery Grid Charging Start (SOC target)" }

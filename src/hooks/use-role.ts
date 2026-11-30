@@ -14,3 +14,10 @@ export function useHasRole(min: Role) {
   const role = useAuthStore((s) => s.auth.user?.role)
   return !!role && level[role] >= level[min]
 }
+
+// useRoleCheck is useHasRole for a list of commands whose minimum roles
+// differ: it returns the check itself.
+export function useRoleCheck() {
+  const role = useAuthStore((s) => s.auth.user?.role)
+  return (min: Role) => !!role && level[role] >= level[min]
+}
