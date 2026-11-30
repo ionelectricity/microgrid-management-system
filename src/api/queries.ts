@@ -163,7 +163,7 @@ export function useCommand() {
   })
 }
 
-export interface EnergyParams {
+interface EnergyParams {
   from: string
   to: string
   step: EnergyStep

@@ -6,6 +6,7 @@ import {
   IconBug,
   IconChecklist,
   IconError404,
+  IconFileText,
   IconHelp,
   IconLayoutDashboard,
   IconLock,
@@ -65,6 +66,11 @@ export const sidebarData: SidebarData = {
           title: 'Floor plan',
           url: '/floorplans',
           icon: IconMap2,
+        },
+        {
+          title: 'Reports',
+          url: '/reports',
+          icon: IconFileText,
         },
         {
           title: 'Devices',

@@ -362,7 +362,7 @@ export interface JournalEvent {
 // Energy accounting in 15-minute slots (GET /energy).
 export type EnergyStep = '15m' | '1h' | '1d' | '1mo'
 
-export interface EnergyMeter {
+interface EnergyMeter {
   id: string
   name: string
   group: string
@@ -374,7 +374,7 @@ export interface EnergyMeter {
   active: boolean
 }
 
-export interface EnergyBucket {
+interface EnergyBucket {
   ts: number
   energy: number
   returnEnergy: number
@@ -395,7 +395,7 @@ export interface EnergySeries {
   cost?: number
 }
 
-export interface EnergyTotal {
+interface EnergyTotal {
   energy: number
   returnEnergy: number
   cost?: number
@@ -411,13 +411,13 @@ export interface EnergyResult {
 }
 
 // Tariffs and the plans that run loads in their cheapest slots.
-export interface Rate {
+interface Rate {
   start: string
   end: string
   value: number
 }
 
-export interface TariffStatus {
+interface TariffStatus {
   kind: 'grid' | 'feedin'
   source: 'fixed' | 'periods' | 'evcc'
   device?: string
@@ -458,7 +458,7 @@ export interface PlanStatus {
 }
 
 // Circuits: ratings that cap the charge points and loadpoints under them.
-export interface CircuitLoad {
+interface CircuitLoad {
   device: string
   connector?: number
   loadpoint?: number
@@ -521,7 +521,7 @@ export interface ReportSchedule {
   lastPeriod?: string
 }
 
-export interface ReportFile {
+interface ReportFile {
   name: string
   bytes: number
   modified: string
