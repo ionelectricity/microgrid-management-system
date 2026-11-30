@@ -190,6 +190,14 @@ func validate(args []string) error {
 			detail = fmt.Sprintf("%s unit %d, models found when it connects", d.SunSpec.URL, d.SunSpec.UnitID)
 		case d.EVCC != nil:
 			detail = d.EVCC.URL
+		case d.Mbmd != nil:
+			detail = fmt.Sprintf("%s unit %d, %s meter as %s", d.Mbmd.URL, d.Mbmd.UnitID, d.Mbmd.Model, d.Mbmd.Role)
+		case d.OCPP != nil:
+			auth := "no password"
+			if d.OCPP.PasswordSecret != "" {
+				auth = "password " + d.OCPP.PasswordSecret
+			}
+			detail = fmt.Sprintf("station %s, %d connectors, %g-%g A, %s", d.OCPP.StationID, d.OCPP.Connectors, d.OCPP.MinCurrent, d.OCPP.MaxCurrent, auth)
 		}
 		fmt.Fprintf(w, "device %s\t%s, every %s: %s%s\n", d.ID, d.Driver, d.PollInterval, detail, state)
 	}
@@ -236,6 +244,46 @@ func validate(args []string) error {
 	}
 	if cfg.Audit.KeySecret != "" {
 		fmt.Fprintf(w, "audit\tchain keyed with secret %s\n", cfg.Audit.KeySecret)
+	}
+	if cfg.Energy.AutoEnabled() || len(cfg.Energy.Meters) > 0 {
+		fmt.Fprintf(w, "energy\tmeters found by name: %t, %d configured, %d excluded patterns\n", cfg.Energy.AutoEnabled(), len(cfg.Energy.Meters), len(cfg.Energy.Exclude))
+	}
+	if t := cfg.Tariffs; t != nil {
+		kind := func(tf *config.Tariff) string {
+			switch {
+			case tf == nil:
+				return "none"
+			case tf.Fixed != nil:
+				return "fixed"
+			case tf.EVCC != "":
+				return "from evcc " + tf.EVCC
+			}
+			return fmt.Sprintf("%d time-of-use periods", len(tf.Periods))
+		}
+		fmt.Fprintf(w, "tariffs\t%s: grid %s, feed-in %s\n", t.Currency, kind(t.Grid), kind(t.FeedIn))
+	}
+	if len(cfg.Plans) > 0 {
+		fmt.Fprintf(w, "plans\t%d\n", len(cfg.Plans))
+	}
+	if o := cfg.OCPP; o != nil {
+		scheme := "ws"
+		if o.TLS {
+			scheme = "wss"
+		}
+		fmt.Fprintf(w, "ocpp\t%s on %s, path %s<station_id>\n", scheme, strings.Join(o.Listen, ", "), o.Path)
+	}
+	if len(cfg.Circuits) > 0 {
+		fmt.Fprintf(w, "circuits\t%d\n", len(cfg.Circuits))
+	}
+	if len(cfg.FloorPlans) > 0 {
+		fmt.Fprintf(w, "floor plans\t%d\n", len(cfg.FloorPlans))
+	}
+	if r := cfg.Reports; r != nil {
+		dir := "not archived"
+		if r.ArchiveDir != "" {
+			dir = "archived in " + cfg.Resolve(r.ArchiveDir)
+		}
+		fmt.Fprintf(w, "reports\t%d schedules, %s\n", len(r.Schedules), dir)
 	}
 	_ = w.Flush()
 	fmt.Println("the configuration is valid")
