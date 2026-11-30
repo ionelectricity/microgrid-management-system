@@ -27,6 +27,7 @@ import (
 	"net/url"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -40,6 +41,7 @@ import (
 const (
 	ActionLoadpointMode = "evcc.loadpoint_mode"
 	ActionBatteryMode   = "evcc.battery_mode"
+	ActionMaxCurrent    = "evcc.max_current"
 )
 
 // Device is the adapter.
@@ -104,6 +106,12 @@ func (d *Device) Points() []model.PointMeta {
 		p := func(q string) model.PointKey { return d.key(fmt.Sprintf("lp%d.%s", lp.n, q)) }
 		out = append(out,
 			num(p("charge_power"), lp.title+" charging power", "kW"),
+			num(p("min_current"), lp.title+" minimum current", "A"),
+			num(p("max_current"), lp.title+" maximum current", "A"),
+			num(p("phases"), lp.title+" active phases", ""),
+			num(p("current_l1"), lp.title+" current L1", "A"),
+			num(p("current_l2"), lp.title+" current L2", "A"),
+			num(p("current_l3"), lp.title+" current L3", "A"),
 			num(p("charged_energy"), lp.title+" energy this session", "kWh"),
 			num(p("vehicle_soc"), lp.title+" vehicle state of charge", "%"),
 			model.PointMeta{Key: p("charging"), Name: lp.title + " charging", Kind: model.KindBool, Historize: true},
@@ -118,7 +126,9 @@ func (d *Device) Points() []model.PointMeta {
 // Actions implements adapter.Adapter.
 func (d *Device) Actions() []adapter.Action {
 	out := []adapter.Action{{Name: ActionLoadpointMode, MinRole: "operator",
-		Description: "Set a loadpoint's charge mode (channel = loadpoint number): " + strings.Join(d.cfg.Modes, ", ") + "."}}
+		Description: "Set a loadpoint's charge mode (channel = loadpoint number): " + strings.Join(d.cfg.Modes, ", ") + "."},
+		{Name: ActionMaxCurrent, MinRole: "operator",
+			Description: "Set a loadpoint's maximum current, in A (channel = loadpoint number); evcc refuses less than its minimum current."}}
 	if len(d.cfg.BatteryModes) > 0 {
 		out = append(out, adapter.Action{Name: ActionBatteryMode, MinRole: "maintenance",
 			Description: "Set the home battery mode: " + strings.Join(d.cfg.BatteryModes, ", ") + ", or auto to hand it back to evcc."})
@@ -144,7 +154,13 @@ type loadpoint struct {
 	Mode          string   `json:"mode"`
 	VehicleSoc    *float64 `json:"vehicleSoc"`
 	VehicleTitle  string   `json:"vehicleTitle"`
-	title         string
+	MinCurrent    *float64 `json:"minCurrent"`
+	MaxCurrent    *float64 `json:"maxCurrent"`
+	PhasesActive  *float64 `json:"phasesActive"`
+	// ChargeCurrents are the phase currents, in releases that publish
+	// them.
+	ChargeCurrents []float64 `json:"chargeCurrents"`
+	title          string
 }
 
 // state holds the fields read, from the current and older releases.
@@ -350,6 +366,20 @@ func (d *Device) Poll(ctx context.Context) ([]model.Sample, error) {
 		}
 		put(q("mode"), model.String(lp.Mode), lp.Mode != "")
 		put(q("vehicle"), model.String(lp.VehicleTitle), true)
+		if lp.MinCurrent != nil {
+			put(q("min_current"), model.Number(*lp.MinCurrent), true)
+		}
+		if lp.MaxCurrent != nil {
+			put(q("max_current"), model.Number(*lp.MaxCurrent), true)
+		}
+		if lp.PhasesActive != nil {
+			put(q("phases"), model.Number(*lp.PhasesActive), true)
+		}
+		for i, c := range lp.ChargeCurrents {
+			if i < 3 && !math.IsNaN(c) {
+				put(fmt.Sprintf("lp%d.current_l%d", lp.n, i+1), model.Number(math.Round(c*100)/100), true)
+			}
+		}
 	}
 	return out, nil
 }
@@ -375,6 +405,21 @@ func (d *Device) Execute(ctx context.Context, c adapter.Command) (adapter.Result
 		}
 		return adapter.Result{Message: fmt.Sprintf("evcc set loadpoint %d to %s", c.Channel, mode),
 			Expect: []adapter.Expectation{{Key: d.key(fmt.Sprintf("lp%d.mode", c.Channel)), AnyOf: want}}}, nil
+	case ActionMaxCurrent:
+		a, ok := c.Value.Float()
+		if !ok || a <= 0 || a > 500 || math.IsNaN(a) {
+			return adapter.Result{}, &adapter.InvalidError{Reason: "the maximum current is a number of amperes"}
+		}
+		if c.Channel < 1 || c.Channel > len(d.lps) {
+			return adapter.Result{}, &adapter.InvalidError{Reason: fmt.Sprintf("evcc has loadpoints 1-%d (the channel field)", len(d.lps))}
+		}
+		v := strconv.FormatFloat(math.Round(a*10)/10, 'f', -1, 64)
+		if err := d.request(ctx, http.MethodPost, fmt.Sprintf("/loadpoints/%d/maxcurrent/%s", c.Channel, v), nil); err != nil {
+			return adapter.Result{}, err
+		}
+		want, _ := strconv.ParseFloat(v, 64)
+		return adapter.Result{Message: fmt.Sprintf("evcc set loadpoint %d's maximum current to %s A", c.Channel, v),
+			Expect: []adapter.Expectation{{Key: d.key(fmt.Sprintf("lp%d.max_current", c.Channel)), AnyOf: []model.Value{model.Number(want)}}}}, nil
 	case ActionBatteryMode:
 		mode := c.Value.Text()
 		if mode == "auto" {

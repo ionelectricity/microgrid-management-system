@@ -326,7 +326,6 @@ func (c *wsConn) ID() string                               { return c.id }
 func (c *wsConn) RemoteAddr() net.Addr                     { return c.conn.RemoteAddr() }
 func (c *wsConn) TLSConnectionState() *tls.ConnectionState { return c.tls }
 
-
 func (c *wsConn) write(data []byte) error {
 	if !c.connected.Load() {
 		return fmt.Errorf("station %s is not connected", c.id)

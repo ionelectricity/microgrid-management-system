@@ -20,6 +20,7 @@ import (
 	"github.com/sampaio96/modsecur-ems/backend/internal/alarm"
 	"github.com/sampaio96/modsecur-ems/backend/internal/api"
 	"github.com/sampaio96/modsecur-ems/backend/internal/auth"
+	"github.com/sampaio96/modsecur-ems/backend/internal/circuit"
 	"github.com/sampaio96/modsecur-ems/backend/internal/collector"
 	"github.com/sampaio96/modsecur-ems/backend/internal/command"
 	"github.com/sampaio96/modsecur-ems/backend/internal/config"
@@ -182,6 +183,9 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, version st
 	if dc != nil {
 		rules = append(rules, dc.AlarmRules()...)
 	}
+	circ := circuit.New(cfg, h, nil, d, log)
+	h.Describe(circ.Meta()...)
+	rules = append(rules, circ.AlarmRules()...)
 	rules = append(rules, self.Rules(cfg.Notifications != nil && len(cfg.Notifications.Channels) > 0)...)
 	if clockMon != nil && cfg.System.AlarmsEnabled() {
 		rules = append(rules, clockMon.Rules(cfg.System)...)
@@ -276,6 +280,7 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, version st
 		log.Warn("there are no users yet; create one with: dc-ems user add --config <file> --username <name> --role admin")
 	}
 	cmds := command.NewService(d, h, col, dc, j, log, reg, cfg.Poll.CommandTTL.D())
+	circ.SetExecutor(cmds)
 	timers, err := timer.New(cfg, cmds, d, log)
 	if err != nil {
 		return nil, err
@@ -318,7 +323,7 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, version st
 		Auth: authSvc, Commands: cmds, DC: dc, Env: env, Metrics: reg, Events: events, Version: version,
 		Started: started, TLS: tlsCfg != nil, Notifications: disp, NotificationLog: nstore, Schedules: scheds,
 		SelfMon: self, SNMPAgent: agent, Traps: traps, SNTPServer: sntpSrv, ClockMonitor: clockMon, Timers: timers, Energy: en,
-		Tariffs: tariffs, Plans: plans}
+		Tariffs: tariffs, Plans: plans, Circuits: circ}
 	a := &App{Services: s, Handler: api.New(s, log).Handler(), Addrs: addrs, log: log, tls: tlsCfg, ocpp: cs}
 	ok = true
 	return a, nil
@@ -419,6 +424,7 @@ func (a *App) Start() error {
 	a.goRun(func(ctx context.Context) { s.Timers.Run(ctx) })
 	a.goRun(func(ctx context.Context) { s.Energy.Run(ctx) })
 	a.goRun(func(ctx context.Context) { s.Plans.Run(ctx) })
+	a.goRun(func(ctx context.Context) { s.Circuits.Run(ctx) })
 	if s.Tariffs != nil {
 		a.goRun(func(ctx context.Context) { s.Tariffs.Run(ctx) })
 	}

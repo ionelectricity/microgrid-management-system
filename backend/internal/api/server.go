@@ -27,6 +27,7 @@ import (
 
 	"github.com/sampaio96/modsecur-ems/backend/internal/alarm"
 	"github.com/sampaio96/modsecur-ems/backend/internal/auth"
+	"github.com/sampaio96/modsecur-ems/backend/internal/circuit"
 	"github.com/sampaio96/modsecur-ems/backend/internal/collector"
 	"github.com/sampaio96/modsecur-ems/backend/internal/command"
 	"github.com/sampaio96/modsecur-ems/backend/internal/config"
@@ -83,6 +84,7 @@ type Services struct {
 	Energy          *energy.Service
 	Tariffs         *tariff.Service // nil without tariffs
 	Plans           *plan.Service
+	Circuits        *circuit.Service
 }
 
 // Server is the HTTP handler.
@@ -238,6 +240,7 @@ func asHTTP(err error) *httpError {
 		return he
 	}
 	var th *auth.ThrottledError
+	var le *circuit.LimitError
 	var mbe *http.MaxBytesError
 	var ve *validationError
 	switch {
@@ -249,7 +252,7 @@ func asHTTP(err error) *httpError {
 		return &httpError{http.StatusNotFound, "Not found", err.Error(), 0}
 	case errors.Is(err, auth.ErrExists), errors.Is(err, auth.ErrLastAdmin), errors.Is(err, alarm.ErrNotUnacked):
 		return &httpError{http.StatusConflict, "Conflict", err.Error(), 0}
-	case errors.Is(err, auth.ErrWeakPassword), errors.As(err, &ve), errors.Is(err, alarm.ErrBadDuration), errors.Is(err, historian.ErrRange),
+	case errors.Is(err, auth.ErrWeakPassword), errors.As(err, &ve), errors.As(err, &le), errors.Is(err, alarm.ErrBadDuration), errors.Is(err, historian.ErrRange),
 		errors.Is(err, energy.ErrQuery):
 		return &httpError{http.StatusUnprocessableEntity, "Invalid value", err.Error(), 0}
 	case errors.As(err, &mbe):

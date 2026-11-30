@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/sampaio96/modsecur-ems/backend/internal/energy"
+	"github.com/sampaio96/modsecur-ems/backend/internal/journal"
 )
 
 // energyParams are the parameters of an energy query, from a URL or RPC.
@@ -112,4 +113,41 @@ func (srv *Server) energyMeters(w http.ResponseWriter, _ *http.Request) error {
 		return writeJSON(w, http.StatusOK, []energy.Meter{})
 	}
 	return writeJSON(w, http.StatusOK, srv.s.Energy.Meters())
+}
+
+func (srv *Server) circuits(w http.ResponseWriter, _ *http.Request) error {
+	if srv.s.Circuits == nil {
+		return writeJSON(w, http.StatusOK, []any{})
+	}
+	return writeJSON(w, http.StatusOK, srv.s.Circuits.List())
+}
+
+// circuitLimits lowers a circuit's limits, or restores its ratings with
+// zero. The change is in the audit trail.
+func (srv *Server) circuitLimits(w http.ResponseWriter, r *http.Request) error {
+	var body struct {
+		MaxPower   float64 `json:"maxPower"`
+		MaxCurrent float64 `json:"maxCurrent"`
+		Reason     string  `json:"reason"`
+	}
+	if err := decode(r, &body); err != nil {
+		return err
+	}
+	id := r.PathValue("id")
+	found := false
+	for _, c := range srv.s.Circuits.List() {
+		found = found || c.ID == id
+	}
+	if !found {
+		return errNotFound("no circuit " + id)
+	}
+	st, err := srv.s.Circuits.SetLimits(r.Context(), id, body.MaxPower, body.MaxCurrent)
+	if err != nil {
+		return err
+	}
+	user := sessionOf(r).User.Username
+	srv.s.Journal.Post(journal.Event{Kind: journal.KindCommand, Severity: journal.Info, Source: "circuit/" + id, Actor: user,
+		Message: fmt.Sprintf("%s limits set to %g kW and %g A (zero is the rating)", st.Name, body.MaxPower, body.MaxCurrent),
+		Data:    map[string]any{"maxPower": body.MaxPower, "maxCurrent": body.MaxCurrent, "reason": body.Reason}})
+	return writeJSON(w, http.StatusOK, st)
 }

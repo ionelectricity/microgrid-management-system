@@ -24,7 +24,8 @@ const currentState = `{"result": {
   "battery": {"soc": 64, "power": -1200, "capacity": 10.2},
   "batteryMode": "normal",
   "loadpoints": [
-    {"title": "Garage", "chargePower": 3680, "chargedEnergy": 5230, "charging": true, "connected": true, "mode": "smart", "vehicleSoc": 48, "vehicleTitle": "Van"},
+    {"title": "Garage", "chargePower": 3680, "chargedEnergy": 5230, "charging": true, "connected": true, "mode": "smart", "vehicleSoc": 48, "vehicleTitle": "Van",
+     "minCurrent": 6, "maxCurrent": 16, "phasesActive": 1, "chargeCurrents": [16.01, 0, 0]},
     {"title": "", "chargePower": 0, "charging": false, "connected": false, "mode": "off"}
   ]}}`
 
@@ -197,5 +198,33 @@ func TestEVCCTariff(t *testing.T) {
 	r, err = d.Tariff(context.Background(), "feedin")
 	if err != nil || len(r) != 1 || r[0].Value != 0.07 {
 		t.Fatalf("feedin rates %+v %v", r, err)
+	}
+}
+
+func TestEVCCMaxCurrent(t *testing.T) {
+	f := &fakeEVCC{state: currentState}
+	srv := httptest.NewServer(f)
+	defer srv.Close()
+	d := newDevice(t, srv.URL)
+	if err := d.Connect(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	s, err := d.Poll(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := values(s)
+	if v["lp1.max_current"] != model.Number(16) || v["lp1.phases"] != model.Number(1) || v["lp1.current_l1"] != model.Number(16.01) {
+		t.Fatalf("loadpoint currents: %v %v %v", v["lp1.max_current"], v["lp1.phases"], v["lp1.current_l1"])
+	}
+	res, err := d.Execute(context.Background(), adapter.Command{Action: ActionMaxCurrent, Channel: 1, Value: model.Number(10.04)})
+	if err != nil || len(res.Expect) != 1 || !res.Expect[0].Met(model.Number(10)) {
+		t.Fatalf("max current: %+v %v", res, err)
+	}
+	f.mu.Lock()
+	last := f.calls[len(f.calls)-1]
+	f.mu.Unlock()
+	if last != "POST /api/loadpoints/1/maxcurrent/10" {
+		t.Fatalf("call %s", last)
 	}
 }

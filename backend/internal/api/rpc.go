@@ -120,6 +120,7 @@ func (srv *Server) rpcMethods() map[string]rpcMethod {
 			}
 			return srv.tariffsInfo(p.From, p.To)
 		}},
+		"circuits.list": {v, func(rpcCall) (any, error) { return srv.s.Circuits.List(), nil }},
 		"plans.list": {v, func(rpcCall) (any, error) {
 			if srv.s.Plans == nil {
 				return []any{}, nil

@@ -58,6 +58,8 @@ type Config struct {
 	Plans   []Plan   `yaml:"plans"`
 	// OCPP is the central system for charge points (driver ocpp).
 	OCPP *OCPP `yaml:"ocpp"`
+	// Circuits cap the charge points and loadpoints under their ratings.
+	Circuits []Circuit `yaml:"circuits"`
 	// SecretsFile holds device passcodes and the first administrator's
 	// password. It lives outside the repository, readable only by the
 	// service user.
@@ -656,6 +658,7 @@ func (c *Config) validate(v *validator) {
 			v.add("ocpp.tls", "needs the server's certificate: server.tls.mode self_signed or files")
 		}
 	}
+	validateCircuits(v, c)
 	if c.Tariffs != nil {
 		c.Tariffs.validate(v, c)
 	}
@@ -748,7 +751,7 @@ func (c *Config) validateServer(v *validator) {
 }
 
 // ReservedIDs are device ids the modules publish under.
-var ReservedIDs = map[string]bool{"dc": true, "env": true, "site": true, "snmp": true}
+var ReservedIDs = map[string]bool{"dc": true, "env": true, "site": true, "snmp": true, "circuit": true}
 
 func (d *Device) validate(v *validator, path string) {
 	blocks := 0
