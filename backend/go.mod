@@ -4,6 +4,7 @@ go 1.26.0
 
 require (
 	github.com/coder/websocket v1.8.15
+	github.com/go-pdf/fpdf v0.9.0
 	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4
 	github.com/gosnmp/gosnmp v1.47.0
 	github.com/lorenzodonini/ocpp-go v0.19.0
@@ -11,6 +12,7 @@ require (
 	github.com/volkszaehler/mbmd v0.0.0-20261012103919-af19f17edbe0
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/crypto v0.59.0
+	golang.org/x/image v0.48.0
 	golang.org/x/sys v0.50.0
 	golang.org/x/term v0.48.0
 	modernc.org/sqlite v1.63.0
