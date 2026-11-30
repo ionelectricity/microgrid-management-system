@@ -66,10 +66,19 @@ export interface Alarm {
 
 type DeviceStatus = 'ok' | 'degraded' | 'down' | 'connecting' | 'disabled'
 
+interface DeviceAction {
+  name: string
+  minRole: Role
+  description: string
+}
+
 export interface DeviceHealth {
   id: string
   name: string
   driver: string
+  category?: string
+  location?: string
+  actions?: DeviceAction[]
   status: DeviceStatus
   simulated: boolean
   lastPoll?: string
@@ -123,4 +132,226 @@ export interface Series {
   key: string
   stepMs: number
   points: HistoryPoint[]
+}
+
+export interface PointMeta {
+  key: string
+  name?: string
+  unit?: string
+  kind: 'number' | 'bool' | 'string'
+  writable?: boolean
+}
+
+export interface SiteInfo {
+  site: { id: string; name: string; timezone: string }
+  version: string
+  modules: Record<string, boolean | undefined>
+  simulated: boolean
+  points: PointMeta[]
+  alarmRules: AlarmRule[]
+}
+
+interface Info {
+  name: string
+  description: string
+}
+
+interface CommandCheck {
+  allowed: boolean
+  reason?: string
+}
+
+export interface SectorView {
+  id: string
+  name: string
+  device: string
+  state: number | null
+  stateName: string
+  stateDescription: string
+  isError: boolean
+  points: Record<string, PointState | undefined>
+  keys: Record<string, string | undefined>
+  commands: Record<string, CommandCheck | undefined>
+}
+
+export interface DCView {
+  variant: 540 | 650
+  bands: Record<string, Info | undefined>
+  operatingStates: Record<string, Info | undefined>
+  bus: {
+    band: PointState | null
+    operatingState: PointState | null
+    points: Record<string, PointState | undefined>
+    keys: Record<string, string | undefined>
+  }
+  sectors: SectorView[]
+}
+
+type CommandStatus =
+  | 'rejected'
+  | 'expired'
+  | 'refused'
+  | 'failed'
+  | 'sent'
+  | 'confirmed'
+  | 'unconfirmed'
+
+export interface CommandRecord {
+  id: number
+  time: string
+  user: string
+  action: string
+  target: string
+  status: CommandStatus
+  message: string
+}
+
+export interface CommandRequest {
+  action: string
+  target: string
+  channel?: number
+  group?: number
+  sector?: number
+  point?: string
+  value?: PointValue
+  reason?: string
+}
+
+export interface ChannelInfo {
+  id: string
+  name: string
+  type: 'log' | 'email' | 'sms' | 'webhook' | 'snmp_trap'
+  dryRun: boolean
+  recipients: string
+  health: {
+    lastSent?: string
+    lastFailure?: string
+    lastError?: string
+    failing: boolean
+    queued: number
+  }
+}
+
+export interface Policy {
+  id: string
+  name?: string
+  match?: { severities?: string[]; rules?: string[]; points?: string[] }
+  delay?: string
+  repeat?: string
+  maxRepeats?: number
+  notifyAck?: boolean
+  escalation?: { after?: string; channels?: string[] }[]
+}
+
+interface PendingNotification {
+  alarmKey: string
+  policy: string
+  level: number
+  told: string[]
+  nextAt?: string
+  repeats: number
+  held?: string
+}
+
+interface ScheduleStatus {
+  id: string
+  name: string
+  effect: 'ignore' | 'silence'
+  rules?: string[]
+  points?: string[]
+  active: boolean
+  weekly?: { days?: string[]; from?: string; to?: string }[]
+  dates?: { from?: string; to?: string }[]
+}
+
+export interface NotificationStatus {
+  channels: ChannelInfo[]
+  policies: Policy[] | null
+  pending: PendingNotification[]
+  schedules: ScheduleStatus[]
+}
+
+export interface NotificationRecord {
+  id: number
+  time: string
+  alarmKey?: string
+  event: string
+  policy?: string
+  level: number
+  channel: string
+  recipients?: string
+  subject: string
+  body: string
+  status: 'sent' | 'failed' | 'dry_run'
+  error?: string
+  attempts: number
+}
+
+export interface TimerStatus {
+  id: string
+  name: string
+  at?: string
+  days?: string[]
+  dates?: string[]
+  role: string
+  disabled: boolean
+  command: string
+  value?: PointValue
+  next?: string
+  last?: { at: string; status: string; message?: string }
+}
+
+export interface AuditHead {
+  id: number
+  hash: string
+  keyed: boolean
+}
+
+export interface AuditVerification {
+  ok: boolean
+  checked: number
+  legacy: number
+  startAfter: number
+  firstId?: number
+  lastId?: number
+  head?: string
+  brokenAt?: number
+  problem?: string
+  keyed: boolean
+  duration: string
+}
+
+export interface SystemStatus {
+  version: string
+  started: string
+  clock: { known: boolean; synced: boolean; maxErrorNs: number }
+  journal: { dropped: number; failed: number }
+  audit: AuditHead
+  snmpAgent?: {
+    addrs: string[]
+    engineId: string
+    users: string[] | null
+    v2c: boolean
+  }
+  snmpTraps?: { listen: string[]; received: number; rules: number }
+  sntpServer?: {
+    synced: boolean
+    local: boolean
+    stratum: number
+    refId: string
+    served: number
+    refused: number
+  }
+  timeServers?: { server: string; ok: boolean; error?: string; at: string }[]
+}
+
+export interface JournalEvent {
+  id: number
+  time: string
+  kind: string
+  severity: 'info' | 'warning' | 'critical'
+  source?: string
+  actor?: string
+  message: string
+  hash?: string
 }

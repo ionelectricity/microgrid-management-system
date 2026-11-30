@@ -35,7 +35,6 @@ type Receiver struct {
 
 	mu        sync.Mutex
 	listeners []*gosnmp.TrapListener
-	addrs     []string
 	state     map[model.PointKey]*trapPoint
 	received  uint64
 }
@@ -116,7 +115,7 @@ func (r *Receiver) params() *gosnmp.GoSNMP {
 			u := r.cfg.Users[i]
 			_ = table.Add(u.Name, usm(&u, r.root, r.glog))
 		}
-		g.TrapSecurityParametersTable = table
+		g.SetTrapSecurityParametersTable(table)
 		// gosnmp authenticates v3 messages only on a v3 handle; v1 and
 		// v2c traps are decoded by their own version field either way.
 		g.Version, g.SecurityModel = gosnmp.Version3, gosnmp.UserSecurityModel

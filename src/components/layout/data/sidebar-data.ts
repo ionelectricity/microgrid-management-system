@@ -1,6 +1,7 @@
 import {
   // IconBarrierBlock,
   // IconBrowserCheck,
+  IconBell,
   IconBug,
   IconChecklist,
   IconError404,
@@ -11,6 +12,7 @@ import {
   IconNotification,
   IconPackages,
   IconPalette,
+  IconServer2,
   IconServerOff,
   IconSettings, // IconTool,
   IconUserCog,
@@ -56,6 +58,16 @@ export const sidebarData: SidebarData = {
           title: 'Devices',
           url: '/apps',
           icon: IconPackages,
+        },
+        {
+          title: 'Notifications',
+          url: '/notifications',
+          icon: IconBell,
+        },
+        {
+          title: 'System',
+          url: '/system',
+          icon: IconServer2,
         },
         // {
         //   title: 'Chats',

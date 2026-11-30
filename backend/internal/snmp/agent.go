@@ -79,8 +79,8 @@ func NewAgent(ctx context.Context, src Sources, d *db.DB, log *slog.Logger) (*Ag
 				return nil, err
 			}
 		}
-		a.v3 = &gosnmp.GoSNMP{Version: gosnmp.Version3, SecurityModel: gosnmp.UserSecurityModel, Logger: a.glog,
-			TrapSecurityParametersTable: table}
+		a.v3 = &gosnmp.GoSNMP{Version: gosnmp.Version3, SecurityModel: gosnmp.UserSecurityModel, Logger: a.glog}
+		a.v3.SetTrapSecurityParametersTable(table)
 	}
 	return a, nil
 }

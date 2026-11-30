@@ -12,12 +12,14 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
-import { TopNav } from '@/components/layout/top-nav'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
+import { IOTab } from './components/io-tab'
 import { Overview } from './components/overview'
+import { PowerTab } from './components/power-tab'
 import { RecentAlarms } from './components/recent-sales'
+import { SecurityTab } from './components/security-tab'
 import { ZoneCard } from './components/zone-card'
 
 export default function Dashboard() {
@@ -35,9 +37,8 @@ export default function Dashboard() {
     <>
       {/* ===== Top Heading ===== */}
       <Header>
-        <TopNav links={topNav} />
+        <Search />
         <div className='ml-auto flex items-center space-x-4'>
-          <Search />
           <ThemeSwitch />
           <ProfileDropdown />
         </div>
@@ -65,15 +66,9 @@ export default function Dashboard() {
           <div className='w-full overflow-x-auto pb-2'>
             <TabsList>
               <TabsTrigger value='overview'>Environment</TabsTrigger>
-              <TabsTrigger value='analytics' disabled>
-                Power
-              </TabsTrigger>
-              <TabsTrigger value='reports' disabled>
-                Security
-              </TabsTrigger>
-              <TabsTrigger value='notifications' disabled>
-                IO
-              </TabsTrigger>
+              <TabsTrigger value='power'>Power</TabsTrigger>
+              <TabsTrigger value='security'>Security</TabsTrigger>
+              <TabsTrigger value='io'>IO</TabsTrigger>
             </TabsList>
           </div>
           <TabsContent value='overview' className='space-y-4'>
@@ -117,35 +112,17 @@ export default function Dashboard() {
               </Card>
             </div>
           </TabsContent>
+          <TabsContent value='power' className='space-y-4'>
+            <PowerTab />
+          </TabsContent>
+          <TabsContent value='security' className='space-y-4'>
+            <SecurityTab />
+          </TabsContent>
+          <TabsContent value='io' className='space-y-4'>
+            <IOTab />
+          </TabsContent>
         </Tabs>
       </Main>
     </>
   )
 }
-
-const topNav = [
-  {
-    title: 'Main',
-    href: 'dashboard/overview',
-    isActive: true,
-    disabled: false,
-  },
-  {
-    title: 'Office',
-    href: 'dashboard/customers',
-    isActive: false,
-    disabled: true,
-  },
-  {
-    title: 'Network',
-    href: 'dashboard/products',
-    isActive: false,
-    disabled: true,
-  },
-  {
-    title: 'Notifications',
-    href: 'dashboard/settings',
-    isActive: false,
-    disabled: true,
-  },
-]
