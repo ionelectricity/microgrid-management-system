@@ -124,6 +124,34 @@ CREATE TABLE sessions (
 );
 CREATE INDEX sessions_user ON sessions (user_id);
 `,
+	// 2: the audit chain over the journal, and the notification log.
+	`
+-- hash is SHA-256 (or HMAC-SHA-256 with the audit key) of the previous
+-- event's hash and this event's content: the journal is a hash chain.
+-- Events written before this migration have no hash.
+ALTER TABLE events ADD COLUMN hash BLOB;
+CREATE INDEX events_actor ON events (actor, ts);
+
+-- Every notification the backend sent, tried to send, or held back.
+CREATE TABLE notifications (
+	id         INTEGER PRIMARY KEY,
+	ts         INTEGER NOT NULL,
+	alarm_key  TEXT NOT NULL DEFAULT '',
+	alarm_id   INTEGER,
+	event      TEXT NOT NULL,
+	policy     TEXT NOT NULL DEFAULT '',
+	level      INTEGER NOT NULL DEFAULT 0,
+	channel    TEXT NOT NULL,
+	recipients TEXT NOT NULL DEFAULT '',
+	subject    TEXT NOT NULL,
+	body       TEXT NOT NULL,
+	status     TEXT NOT NULL,
+	error      TEXT NOT NULL DEFAULT '',
+	attempts   INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX notifications_ts ON notifications (ts);
+CREATE INDEX notifications_alarm ON notifications (alarm_key, ts);
+`,
 }
 
 func migrate(ctx context.Context, w *sql.DB) error {

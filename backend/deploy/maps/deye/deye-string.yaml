@@ -1,0 +1,19 @@
+# Deye (and Sunsynk) string (PV-only) inverter.
+#
+# Registers from evcc-io/evcc templates/definition/meter/deye-storage.yaml and deye-string.yaml (MIT), commit 0a9f9f94. 32-bit values have the low word first.
+model: Deye SUN-*K-G string inverter
+source: "evcc-io/evcc templates/definition/meter/deye-storage.yaml and deye-string.yaml (MIT), commit 0a9f9f94"
+word_order: low_first
+points:
+  - quantity: pv.power
+    name: PV power (AC output)
+    unit: kW
+    register: 40087 # 86
+    type: uint32
+    scale: 0.0001
+  - quantity: pv.energy
+    name: PV energy
+    unit: kWh
+    register: 40064 # 63
+    type: uint32
+    scale: 0.1

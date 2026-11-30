@@ -53,6 +53,8 @@ type Health struct {
 	ID          string           `json:"id"`
 	Name        string           `json:"name"`
 	Driver      string           `json:"driver"`
+	Category    string           `json:"category,omitempty"`
+	Location    string           `json:"location,omitempty"`
 	Status      string           `json:"status"`
 	Simulated   bool             `json:"simulated"`
 	LastPoll    *time.Time       `json:"lastPoll,omitempty"`
@@ -110,12 +112,23 @@ func New(cfg *config.Config, ads map[string]adapter.Adapter, h *hub.Hub, j *jour
 	for i := range cfg.Devices {
 		d := &cfg.Devices[i]
 		dev := &device{cfg: d, ad: ads[d.ID], cmds: make(chan *request),
-			h: Health{ID: d.ID, Name: d.Name, Driver: d.Driver, Status: StatusConnecting, IntervalMs: d.PollInterval.D().Milliseconds(),
-				Simulated: d.Driver == config.DriverSimulator}}
+			h: Health{ID: d.ID, Name: d.Name, Driver: d.Driver, Category: d.Category, Location: d.Location, Status: StatusConnecting,
+				IntervalMs: d.PollInterval.D().Milliseconds(),
+				Simulated:  d.Driver == config.DriverSimulator}}
 		if d.Disabled || dev.ad == nil {
 			dev.h.Status = StatusDisabled
 		} else {
 			dev.h.Actions = dev.ad.Actions()
+			if disc, ok := dev.ad.(adapter.Discoverer); ok {
+				dev := dev
+				disc.OnDiscover(func(m []model.PointMeta) {
+					h.Describe(m...)
+					dev.mu.Lock()
+					dev.h.Points = len(m)
+					dev.mu.Unlock()
+					c.changes.Notify()
+				})
+			}
 			metas := dev.ad.Points()
 			dev.h.Points = len(metas)
 			metas = append(metas,
@@ -169,6 +182,15 @@ func (d *device) health() Health {
 	h := d.h
 	h.Actions = slices.Clone(d.h.Actions)
 	return h
+}
+
+// PollInterval returns a device's poll interval, or the default for module
+// points.
+func (c *Collector) PollInterval(id string) time.Duration {
+	if d, ok := c.devices[id]; ok {
+		return d.cfg.PollInterval.D()
+	}
+	return c.poll.Interval.D()
 }
 
 // StaleAfter returns how long a device's values stay fresh.

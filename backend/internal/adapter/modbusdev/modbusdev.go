@@ -124,7 +124,11 @@ func (d *Device) Actions() []adapter.Action {
 	for _, c := range d.m.Commands {
 		if !seen[c.Action] {
 			seen[c.Action] = true
-			out = append(out, adapter.Action{Name: c.Action, MinRole: "operator", Description: "Mapped to a register write in " + d.m.Model + "."})
+			desc := c.Description
+			if desc == "" {
+				desc = "Mapped to register writes in " + d.m.Model + "."
+			}
+			out = append(out, adapter.Action{Name: c.Action, MinRole: c.MinRole, Description: desc})
 		}
 	}
 	return out
@@ -223,7 +227,41 @@ func (d *Device) Poll(ctx context.Context) ([]model.Sample, error) {
 	if exceptions == len(d.blocks) {
 		return out, errors.New("every read was refused by the device; check the unit id and the register map")
 	}
-	return out, nil
+	return append(out, d.derive(out, at)...), nil
+}
+
+// derive computes the map's derived points from a poll's samples.
+func (d *Device) derive(samples []model.Sample, at time.Time) []model.Sample {
+	if len(d.m.Derived) == 0 {
+		return nil
+	}
+	vals := make(map[model.PointKey]model.Sample, len(samples))
+	for _, s := range samples {
+		vals[s.Key] = s
+	}
+	out := make([]model.Sample, 0, len(d.m.Derived))
+	for _, dp := range d.m.Derived {
+		sum, q := 0.0, model.QualityGood
+		for _, term := range dp.Sum {
+			sign := 1.0
+			if strings.HasPrefix(term, "-") {
+				sign, term = -1, term[1:]
+			}
+			s, ok := vals[d.key(term)]
+			f, isNum := s.Value.Float()
+			if !ok || !isNum || s.Quality != model.QualityGood || math.IsNaN(f) {
+				q = model.QualityBad
+				break
+			}
+			sum += sign * f
+		}
+		v := model.Number(math.Round(sum*dp.Scale*1e9) / 1e9)
+		if q != model.QualityGood {
+			v = model.Number(math.NaN())
+		}
+		out = append(out, model.Sample{Key: d.key(dp.Quantity), Value: v, Time: at, Quality: q})
+	}
+	return out
 }
 
 // blockValues holds a block read: registers or bits.
@@ -348,13 +386,34 @@ func (d *Device) Execute(ctx context.Context, c adapter.Command) (adapter.Result
 	}
 	for _, mc := range d.m.Commands {
 		if mc.Action == c.Action && (mc.Sector == 0 || mc.Sector == c.Sector) {
-			if err := d.writeFixed(mc.Write); err != nil {
-				return adapter.Result{}, err
+			done := make([]string, 0, len(mc.Writes))
+			for i, w := range mc.Writes {
+				if err := ctx.Err(); err != nil {
+					return adapter.Result{}, d.partial(err, i, len(mc.Writes), done)
+				}
+				if err := d.writeFixed(w); err != nil {
+					return adapter.Result{}, d.partial(err, i, len(mc.Writes), done)
+				}
+				done = append(done, fmt.Sprintf("%v to %s %d", w.Value.Value, w.T, w.Addr))
 			}
-			return adapter.Result{Message: fmt.Sprintf("wrote %v to register %s %d", mc.Write.Value, mc.Write.T, mc.Write.Addr)}, nil
+			return adapter.Result{Message: "wrote " + strings.Join(done, ", ")}, nil
 		}
 	}
 	return adapter.Result{}, adapter.ErrUnsupported
+}
+
+// partial reports a write sequence that stopped part-way: the writes
+// before it took effect, and the operator must know which.
+func (d *Device) partial(err error, i, n int, done []string) error {
+	if i == 0 {
+		return err
+	}
+	msg := fmt.Sprintf("write %d of %d failed (%v); already written: %s", i+1, n, err, strings.Join(done, ", "))
+	var rej *adapter.RejectedError
+	if errors.As(err, &rej) {
+		return &adapter.RejectedError{Reason: msg}
+	}
+	return errors.New(msg)
 }
 
 func (d *Device) writePoint(c adapter.Command) (adapter.Result, error) {
@@ -381,8 +440,8 @@ func (d *Device) writePoint(c adapter.Command) (adapter.Result, error) {
 	if !ok || c.Value.Kind() != model.KindNumber || math.IsNaN(f) {
 		return adapter.Result{}, &adapter.InvalidError{Reason: fmt.Sprintf("%s takes a number", c.Point)}
 	}
-	if f < *p.Min || f > *p.Max {
-		return adapter.Result{}, &adapter.InvalidError{Reason: fmt.Sprintf("%s must be between %v and %v %s", c.Point, *p.Min, *p.Max, p.Unit)}
+	if f < p.Min.Value || f > p.Max.Value {
+		return adapter.Result{}, &adapter.InvalidError{Reason: fmt.Sprintf("%s must be between %v and %v %s", c.Point, p.Min.Value, p.Max.Value, p.Unit)}
 	}
 	raw := (f - p.Offset) / p.Scale
 	if p.Type != "float32" && p.Type != "float64" {
@@ -401,9 +460,9 @@ func (d *Device) writePoint(c adapter.Command) (adapter.Result, error) {
 
 func (d *Device) writeFixed(w config.RegisterWrite) error {
 	if w.T == config.TableCoil {
-		return d.writeErr(d.client.WriteCoil(w.Addr, w.Value != 0))
+		return d.writeErr(d.client.WriteCoil(w.Addr, w.Value.Value != 0))
 	}
-	regs, err := d.encode(w.Type, w.Value)
+	regs, err := d.encode(w.Type, w.Value.Value)
 	if err != nil {
 		return err
 	}

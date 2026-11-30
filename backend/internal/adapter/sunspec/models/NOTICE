@@ -1,0 +1,6 @@
+The model_*.json files in this directory are the SunSpec Alliance's model
+definitions, copied unchanged from https://github.com/sunspec/models
+(json/, commit 90b4a331dcca1d6eac69c1bead952fddcc5852e0, 2026-08-20).
+
+Copyright SunSpec Alliance. Licensed under the Apache License, Version 2.0:
+https://www.apache.org/licenses/LICENSE-2.0

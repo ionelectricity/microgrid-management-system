@@ -150,6 +150,10 @@ func (h *Historian) Run(ctx context.Context) {
 // Wait blocks until Run has returned.
 func (h *Historian) Wait() { h.wg.Wait() }
 
+// Dropped returns the number of samples lost since the start: the write
+// queue was full, or a write failed.
+func (h *Historian) Dropped() float64 { return h.dropped.Get() }
+
 func (h *Historian) flush(pending []model.Sample) []model.Sample {
 	if len(pending) == 0 {
 		return pending

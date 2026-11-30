@@ -5,6 +5,8 @@ import (
 	"os"
 	"strings"
 
+	"go.yaml.in/yaml/v3"
+
 	"github.com/sampaio96/modsecur-ems/backend/internal/model"
 )
 
@@ -25,11 +27,49 @@ func (t Table) String() string {
 // Bits reports whether the table holds single bits rather than registers.
 func (t Table) Bits() bool { return t == TableCoil || t == TableDiscrete }
 
+// Num is a number, or "${name}": a parameter of the register map that each
+// device sets in config.yaml (modbus.params) or leaves at its default.
+type Num struct {
+	Value float64
+	Param string
+}
+
+// UnmarshalYAML implements yaml.Unmarshaler.
+func (n *Num) UnmarshalYAML(node *yaml.Node) error {
+	if node.Kind != yaml.ScalarNode {
+		return fmt.Errorf("line %d: expected a number or \"${param}\"", node.Line)
+	}
+	if strings.HasPrefix(node.Value, "${") && strings.HasSuffix(node.Value, "}") {
+		n.Param = strings.TrimSuffix(strings.TrimPrefix(node.Value, "${"), "}")
+		if n.Param == "" {
+			return fmt.Errorf("line %d: empty parameter name", node.Line)
+		}
+		return nil
+	}
+	var f float64
+	if err := node.Decode(&f); err != nil {
+		return fmt.Errorf("line %d: expected a number or \"${param}\"", node.Line)
+	}
+	n.Value = f
+	return nil
+}
+
+// ParamDef is a parameter of a register map.
+type ParamDef struct {
+	Default     *float64 `yaml:"default"`
+	Description string   `yaml:"description"`
+}
+
 // RegisterMap describes the registers of one device model. It lives in its
 // own YAML file so that several devices of the same model share it.
 type RegisterMap struct {
 	Model string `yaml:"model"`
 	Note  string `yaml:"note"`
+	// Source names where the register layout comes from.
+	Source string `yaml:"source"`
+	// Params are values the commands and limits refer to as "${name}",
+	// such as a site's minimum state of charge.
+	Params map[string]ParamDef `yaml:"params"`
 	// ByteOrder is the byte order inside a 16-bit register: big (the
 	// Modbus default) or little.
 	ByteOrder string `yaml:"byte_order"`
@@ -38,6 +78,19 @@ type RegisterMap struct {
 	WordOrder string            `yaml:"word_order"`
 	Points    []RegisterPoint   `yaml:"points"`
 	Commands  []RegisterCommand `yaml:"commands"`
+	// Derived points are sums of other points of the map, such as the
+	// total of four PV inputs.
+	Derived []DerivedPoint `yaml:"derived"`
+}
+
+// DerivedPoint is a sum of points, each optionally negated with a leading
+// '-', times a scale.
+type DerivedPoint struct {
+	Quantity string   `yaml:"quantity"`
+	Name     string   `yaml:"name"`
+	Unit     string   `yaml:"unit"`
+	Sum      []string `yaml:"sum"`
+	Scale    float64  `yaml:"scale"`
 }
 
 // RegisterPoint maps registers to one point.
@@ -62,9 +115,9 @@ type RegisterPoint struct {
 	Offset float64 `yaml:"offset"`
 	// Writable allows maintenance users to write the point, within Min and
 	// Max.
-	Writable bool     `yaml:"writable"`
-	Min      *float64 `yaml:"min"`
-	Max      *float64 `yaml:"max"`
+	Writable bool `yaml:"writable"`
+	Min      *Num `yaml:"min"`
+	Max      *Num `yaml:"max"`
 
 	// Resolved location.
 	T    Table  `yaml:"-"`
@@ -93,15 +146,24 @@ type RegisterCommand struct {
 	// Sector is the sector index the command applies to, for sector
 	// actions.
 	Sector int `yaml:"sector"`
-	// Write is the register write that carries out the command.
-	Write RegisterWrite `yaml:"write"`
+	// Name and Description explain the command to operators.
+	Description string `yaml:"description"`
+	// MinRole is operator (default) or maintenance.
+	MinRole string `yaml:"min_role"`
+	// Write is the register write that carries out the command; Writes is
+	// a sequence of them, written in order. Give one of the two.
+	Write  *RegisterWrite  `yaml:"write"`
+	Writes []RegisterWrite `yaml:"writes"`
 }
 
 // RegisterWrite is a fixed write.
 type RegisterWrite struct {
-	Register int     `yaml:"register"`
-	Type     string  `yaml:"type"`
-	Value    float64 `yaml:"value"`
+	Register int    `yaml:"register"`
+	Table    string `yaml:"table"`
+	Address  *int   `yaml:"address"`
+	Type     string `yaml:"type"`
+	Value    Num    `yaml:"value"`
+	Note     string `yaml:"note"`
 
 	T    Table  `yaml:"-"`
 	Addr uint16 `yaml:"-"`
@@ -228,8 +290,39 @@ func (m *RegisterMap) check() error {
 		if p.Writable && p.Type != "bool" && (p.Min == nil || p.Max == nil) {
 			v.add(path, "a writable number needs min and max")
 		}
+		for _, n := range []*Num{p.Min, p.Max} {
+			if n != nil && n.Param != "" {
+				if _, ok := m.Params[n.Param]; !ok {
+					v.add(path, "refers to ${%s}, which is not in params", n.Param)
+				}
+			}
+		}
 		if p.Addr > 0 && int(p.Addr)+p.Words() > 65536 {
 			v.add(path, "runs past the end of the table")
+		}
+	}
+	for i := range m.Derived {
+		dp := &m.Derived[i]
+		path := fmt.Sprintf("derived[%d]", i)
+		if dp.Quantity == "" || strings.ContainsAny(dp.Quantity, "/ \t") || seen[dp.Quantity] {
+			v.add(path+".quantity", "is required, unique, and may not contain '/' or spaces")
+		}
+		seen[dp.Quantity] = true
+		if len(dp.Sum) == 0 {
+			v.add(path+".sum", "needs at least one point")
+		}
+		for _, term := range dp.Sum {
+			q := strings.TrimPrefix(term, "-")
+			found := false
+			for _, p := range m.Points {
+				found = found || p.Quantity == q
+			}
+			if !found {
+				v.add(path+".sum", "%q is not a point of the map", q)
+			}
+		}
+		if dp.Scale == 0 {
+			dp.Scale = 1
 		}
 	}
 	for i := range m.Commands {
@@ -241,22 +334,81 @@ func (m *RegisterMap) check() error {
 		if strings.HasPrefix(c.Action, "sector.") && c.Sector < 1 {
 			v.add(path+".sector", "sector commands need the sector index")
 		}
-		if err := resolveLocation(c.Write.Register, "", nil, &c.Write.T, &c.Write.Addr); err != nil {
-			v.add(path+".write", "%v", err)
+		switch c.MinRole {
+		case "":
+			c.MinRole = "operator"
+		case "operator", "maintenance":
+		default:
+			v.add(path+".min_role", "must be operator or maintenance")
+		}
+		if (c.Write == nil) == (len(c.Writes) == 0) {
+			v.add(path, "give write or writes")
 			continue
 		}
-		if c.Write.T == TableDiscrete || c.Write.T == TableInput {
-			v.add(path+".write", "%s tables are read-only", c.Write.T)
+		if c.Write != nil {
+			c.Writes = []RegisterWrite{*c.Write}
+			c.Write = nil
 		}
-		if c.Write.Type == "" {
-			if c.Write.T == TableCoil {
-				c.Write.Type = "bool"
-			} else {
-				c.Write.Type = "uint16"
+		for j := range c.Writes {
+			w := &c.Writes[j]
+			wp := fmt.Sprintf("%s.writes[%d]", path, j)
+			if err := resolveLocation(w.Register, w.Table, w.Address, &w.T, &w.Addr); err != nil {
+				v.add(wp, "%v", err)
+				continue
+			}
+			if w.T == TableDiscrete || w.T == TableInput {
+				v.add(wp, "%s tables are read-only", w.T)
+			}
+			if w.Type == "" {
+				if w.T == TableCoil {
+					w.Type = "bool"
+				} else {
+					w.Type = "uint16"
+				}
+			}
+			if !registerTypes[w.Type] || (w.Type == "bool") != (w.T == TableCoil) {
+				v.add(wp+".type", "must be bool for a coil and a register type otherwise")
+			}
+			if w.Value.Param != "" {
+				if _, ok := m.Params[w.Value.Param]; !ok {
+					v.add(wp+".value", "refers to ${%s}, which is not in params", w.Value.Param)
+				}
 			}
 		}
-		if !registerTypes[c.Write.Type] || (c.Write.Type == "bool") != (c.Write.T == TableCoil) {
-			v.add(path+".write.type", "must be bool for a coil and a register type otherwise")
+	}
+	return v.err()
+}
+
+// Resolve fills the "${name}" values from a device's parameters, falling
+// back to the map's defaults.
+func (m *RegisterMap) Resolve(params map[string]float64) error {
+	v := &validator{}
+	for name := range params {
+		if _, ok := m.Params[name]; !ok {
+			v.add("params."+name, "the register map %q has no such parameter", m.Model)
+		}
+	}
+	get := func(at string, n *Num) {
+		if n == nil || n.Param == "" {
+			return
+		}
+		if x, ok := params[n.Param]; ok {
+			n.Value = x
+			return
+		}
+		if d := m.Params[n.Param].Default; d != nil {
+			n.Value = *d
+			return
+		}
+		v.add("params."+n.Param, "is required by %s of the register map %q", at, m.Model)
+	}
+	for i := range m.Points {
+		get(m.Points[i].Quantity, m.Points[i].Min)
+		get(m.Points[i].Quantity, m.Points[i].Max)
+	}
+	for i := range m.Commands {
+		for j := range m.Commands[i].Writes {
+			get(m.Commands[i].Action, &m.Commands[i].Writes[j].Value)
 		}
 	}
 	return v.err()
@@ -308,6 +460,9 @@ func (m *RegisterMap) Meta(device string) []model.PointMeta {
 			Key: model.Key(device, p.Quantity), Name: p.Name, Unit: p.Unit,
 			Kind: kind, Writable: p.Writable, Historize: true,
 		})
+	}
+	for _, dp := range m.Derived {
+		out = append(out, model.PointMeta{Key: model.Key(device, dp.Quantity), Name: dp.Name, Unit: dp.Unit, Kind: model.KindNumber, Historize: true})
 	}
 	return out
 }

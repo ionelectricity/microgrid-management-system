@@ -73,6 +73,13 @@ type Adapter interface {
 	Close() error
 }
 
+// Discoverer is an adapter whose points are only known once it has
+// connected, such as a SunSpec device listing its models. The collector
+// passes a function that describes them.
+type Discoverer interface {
+	OnDiscover(describe func([]model.PointMeta))
+}
+
 // ErrUnsupported is returned for a command the device does not have.
 var ErrUnsupported = errors.New("the device does not support this command")
 

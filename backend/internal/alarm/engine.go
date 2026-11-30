@@ -72,21 +72,69 @@ type ruleState struct {
 	since   time.Time
 }
 
+// Transition kinds.
+const (
+	TRaise      = "raise"
+	TEscalate   = "escalate"   // a worse severity
+	TDeescalate = "deescalate" // a milder severity, still active
+	TReturn     = "return"     // cleared, not yet acknowledged, and active again
+	TClear      = "clear"
+	TAck        = "ack"
+	TShelve     = "shelve"
+	TUnshelve   = "unshelve"
+	TClose      = "close" // left the list: cleared and acknowledged
+)
+
+// Transition is a change of an alarm, for notifications.
+type Transition struct {
+	Kind  string
+	Alarm Alarm
+	Prev  Severity
+	Actor string
+	Time  time.Time
+}
+
 // Engine evaluates rules and holds the alarm list. It is safe for
 // concurrent use.
 type Engine struct {
-	mu      sync.Mutex
-	byKey   map[model.PointKey][]*ruleState
-	rules   map[string]*ruleState
-	active  map[string]*Alarm
-	rowID   map[string]int64
-	db      *db.DB
-	journal *journal.Journal
-	log     *slog.Logger
-	now     func() time.Time
-	changes notify.Notifier
-	version uint64
-	gauge   metrics.Vec
+	mu       sync.Mutex
+	byKey    map[model.PointKey][]*ruleState
+	rules    map[string]*ruleState
+	active   map[string]*Alarm
+	rowID    map[string]int64
+	db       *db.DB
+	journal  *journal.Journal
+	log      *slog.Logger
+	now      func() time.Time
+	changes  notify.Notifier
+	version  uint64
+	gauge    metrics.Vec
+	hooks    []func(Transition)
+	suppress func(r *Rule, at time.Time) bool
+}
+
+// OnTransition adds a function called on every change of an alarm. It runs
+// under the engine's lock, so it must not block or call the engine. Set it
+// before samples arrive.
+func (e *Engine) OnTransition(fn func(Transition)) { e.hooks = append(e.hooks, fn) }
+
+// SetSuppressor sets a function that holds back raising a rule while it
+// returns true, such as during a schedule that ignores the alarm.
+func (e *Engine) SetSuppressor(fn func(r *Rule, at time.Time) bool) { e.suppress = fn }
+
+func (e *Engine) emitLocked(kind string, a *Alarm, prev Severity, actor string, at time.Time) {
+	if len(e.hooks) == 0 {
+		return
+	}
+	c := *a
+	c.State = a.state(at)
+	if kind == TClose {
+		c.State = "closed"
+	}
+	t := Transition{Kind: kind, Alarm: c, Prev: prev, Actor: actor, Time: at}
+	for _, h := range e.hooks {
+		h(t)
+	}
 }
 
 // Errors.
@@ -217,6 +265,14 @@ func (e *Engine) evaluateLocked(rs *ruleState, v model.Value, at time.Time) bool
 			return false
 		}
 	}
+	if want.rank() > rs.level.rank() && e.suppress != nil && e.suppress(&rs.rule, at) {
+		// Ignored for now; once the schedule ends, the next sample raises
+		// it if the condition still holds.
+		if rs.pending != want {
+			rs.pending, rs.since = want, at
+		}
+		return false
+	}
 	prev, prevSide := rs.level, rs.side
 	rs.level, rs.side, rs.pending = want, wantSide, want
 	return e.transitionLocked(rs, prev, prevSide, v, at)
@@ -242,8 +298,10 @@ func (e *Engine) transitionLocked(rs *ruleState, prev Severity, prevSide side, v
 		a.ClearedAt = &at
 		a.Value = &vv
 		e.post(journal.Info, r, "cleared: "+r.message(v, prev, prevSide), "")
+		e.emitLocked(TClear, a, prev, "", at)
 		if a.AckedAt != nil || a.state(at) == StateShelved {
 			e.closeLocked(a)
+			e.emitLocked(TClose, a, prev, "", at)
 		} else {
 			e.persist(a, "clear")
 		}
@@ -253,6 +311,7 @@ func (e *Engine) transitionLocked(rs *ruleState, prev Severity, prevSide side, v
 		e.active[r.ID] = a
 		e.persist(a, "raise")
 		e.post(severityToJournal(rs.level), r, "raised: "+a.Message, "")
+		e.emitLocked(TRaise, a, None, "", at)
 	default:
 		// Escalation, de-escalation, or a return before acknowledgement.
 		returned := a.ClearedAt != nil
@@ -266,13 +325,14 @@ func (e *Engine) transitionLocked(rs *ruleState, prev Severity, prevSide side, v
 			a.AckedAt, a.AckedBy, a.AckComment = nil, "", ""
 		}
 		e.persist(a, "update")
-		word := "changed"
+		word, kind := "changed", TDeescalate
 		if returned {
-			word = "returned"
+			word, kind = "returned", TReturn
 		} else if rs.level.rank() > prev.rank() {
-			word = "escalated"
+			word, kind = "escalated", TEscalate
 		}
 		e.post(severityToJournal(rs.level), r, word+": "+a.Message, "")
+		e.emitLocked(kind, a, prev, "", at)
 	}
 	return true
 }
@@ -327,10 +387,12 @@ func (e *Engine) Tick(now time.Time) {
 		rs := e.rules[a.Key]
 		if a.ClearedAt != nil {
 			e.closeLocked(a)
+			e.emitLocked(TClose, a, a.Severity, "", now)
 		} else {
 			// Back on the list: it needs acknowledging again.
 			a.AckedAt, a.AckedBy, a.AckComment = nil, "", ""
 			e.persist(a, "update")
+			e.emitLocked(TUnshelve, a, a.Severity, "", now)
 		}
 		if rs != nil {
 			e.post(journal.Info, &rs.rule, "shelving ended", "")
@@ -392,8 +454,10 @@ func (e *Engine) Acknowledge(key, user, comment string) (Alarm, error) {
 	}
 	c := *a
 	c.State = a.state(now)
+	e.emitLocked(TAck, a, a.Severity, user, now)
 	if a.ClearedAt != nil {
 		e.closeLocked(a)
+		e.emitLocked(TClose, a, a.Severity, user, now)
 		c.State = "closed"
 	} else {
 		e.persist(a, "update")
@@ -416,9 +480,11 @@ func (e *Engine) Shelve(key, user, reason string, d time.Duration) (Alarm, error
 	if !ok {
 		return Alarm{}, ErrNoAlarm
 	}
-	until := e.now().Add(d)
+	now := e.now()
+	until := now.Add(d)
 	a.ShelvedUntil, a.ShelvedBy, a.ShelveReason = &until, user, truncate(reason, 500)
 	e.persist(a, "update")
+	e.emitLocked(TShelve, a, a.Severity, user, now)
 	if rs := e.rules[key]; rs != nil {
 		e.post(journal.Info, &rs.rule, fmt.Sprintf("shelved for %s: %s", d, a.ShelveReason), user)
 	}
