@@ -33,6 +33,9 @@ import (
 // ActionInject starts a simulated incident.
 const ActionInject = "sim.inject"
 
+// ActionIOSet switches a simulated dry-contact output.
+const ActionIOSet = "io.set"
+
 const step = 100 * time.Millisecond
 
 // Sim is the adapter.
@@ -76,11 +79,16 @@ func (s *Sim) Points() []model.PointMeta {
 	}
 	out := make([]model.PointMeta, 0, len(defs))
 	for _, d := range defs {
-		kind := model.KindNumber
-		if d[3] == "bool" {
-			kind = model.KindBool
+		m := model.PointMeta{Key: s.key(d[0]), Name: d[1], Unit: d[2], Kind: model.KindNumber, Historize: true}
+		switch d[3] {
+		case "bool":
+			m.Kind = model.KindBool
+		case "bool-w":
+			m.Kind, m.Writable = model.KindBool, true
+		case "string":
+			m.Kind, m.Historize = model.KindString, false
 		}
-		out = append(out, model.PointMeta{Key: s.key(d[0]), Name: d[1], Unit: d[2], Kind: kind, Historize: true})
+		out = append(out, m)
 	}
 	return out
 }
@@ -89,7 +97,7 @@ func (s *Sim) Points() []model.PointMeta {
 func (s *Sim) Actions() []adapter.Action {
 	inject := adapter.Action{Name: ActionInject, MinRole: "maintenance", Description: "Start a simulated incident: " + strings.Join(s.incidents(), ", ") + "."}
 	if s.dc == nil {
-		return []adapter.Action{inject}
+		return []adapter.Action{inject, {Name: ActionIOSet, MinRole: "operator", Description: "Switch a dry-contact output (io.do1, io.do2) on or off."}}
 	}
 	return []adapter.Action{
 		{Name: dcgrid.ActionPrecharge, MinRole: "operator", Description: "Start the sector's pre-charge; the controller then closes the main contact."},
@@ -103,7 +111,7 @@ func (s *Sim) incidents() []string {
 	if s.dc != nil {
 		return []string{"precharge_timeout", "overcurrent", "overtemperature", "bus_undervoltage", "insulation_fault"}
 	}
-	return []string{"hot_aisle_overheat", "leak", "door_open", "cooling_failure"}
+	return []string{"hot_aisle_overheat", "leak", "door_open", "smoke", "cooling_failure", "utility_failure"}
 }
 
 // Connect implements adapter.Adapter.
@@ -146,7 +154,17 @@ func (s *Sim) Execute(_ context.Context, c adapter.Command) (adapter.Result, err
 		return s.inject(c)
 	}
 	if s.dc == nil {
-		return adapter.Result{}, adapter.ErrUnsupported
+		if c.Action != ActionIOSet {
+			return adapter.Result{}, adapter.ErrUnsupported
+		}
+		idx := map[string]int{"io.do1": 0, "io.do2": 1}
+		i, ok := idx[c.Point]
+		if !ok || c.Value.Kind() != model.KindBool {
+			return adapter.Result{}, &adapter.InvalidError{Reason: "io.set takes point io.do1 or io.do2 and true or false"}
+		}
+		s.dt.outputs[i] = c.Value.IsTrue()
+		return adapter.Result{Message: "simulated output switched",
+			Expect: []adapter.Expectation{{Key: s.key(c.Point), AnyOf: []model.Value{c.Value}}}}, nil
 	}
 	if c.Sector < 1 || c.Sector > len(s.dc.sectors) {
 		return adapter.Result{}, &adapter.InvalidError{Reason: fmt.Sprintf("the simulator has sectors 1-%d", len(s.dc.sectors))}

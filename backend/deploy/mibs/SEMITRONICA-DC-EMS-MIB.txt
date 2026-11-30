@@ -1,0 +1,443 @@
+SEMITRONICA-DC-EMS-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+    MODULE-IDENTITY, OBJECT-TYPE, NOTIFICATION-TYPE, OBJECT-IDENTITY,
+    enterprises, Integer32, Unsigned32, Gauge32
+        FROM SNMPv2-SMI
+    DisplayString
+        FROM SNMPv2-TC
+    MODULE-COMPLIANCE, OBJECT-GROUP, NOTIFICATION-GROUP
+        FROM SNMPv2-CONF;
+
+semitronicaDcEmsMIB MODULE-IDENTITY
+    LAST-UPDATED "202611300000Z"
+    ORGANIZATION "Semitronica"
+    CONTACT-INFO
+        "Semitronica
+        https://github.com/sampaio96/modsecur-ems"
+    DESCRIPTION
+        "dc-ems, the energy management and monitoring system of a data
+        centre and its DC microgrid, as its SNMP agent serves it.
+
+        The agent is read-only. Next to this module it serves the
+        SNMPv2-MIB system group, and an ENTITY-MIB entPhysicalTable row
+        and an ENTITY-SENSOR-MIB entPhySensorTable row for every numeric
+        or boolean point with a sensor type, under the same index as
+        dcEmsPointTable. A point keeps its index for good: indices are
+        stored by the EMS and never reused."
+    REVISION    "202611300000Z"
+    DESCRIPTION
+        "The first version."
+    ::= { semitronica 2 }
+
+-- The company's private enterprise number. Arc 1 is SEMITRONICA-ION-MIB
+-- (the iON Smart Relay agent, ion-snmp); arc 2 is this module.
+semitronica OBJECT IDENTIFIER ::= { enterprises 67518 }
+
+dcEmsNotifications OBJECT IDENTIFIER ::= { semitronicaDcEmsMIB 0 }
+dcEmsObjects       OBJECT IDENTIFIER ::= { semitronicaDcEmsMIB 1 }
+dcEmsConformance   OBJECT IDENTIFIER ::= { semitronicaDcEmsMIB 2 }
+dcEmsProducts      OBJECT IDENTIFIER ::= { semitronicaDcEmsMIB 3 }
+
+dcEmsProduct OBJECT-IDENTITY
+    STATUS      current
+    DESCRIPTION
+        "dc-ems. The agent's sysObjectID."
+    ::= { dcEmsProducts 1 }
+
+-- The site
+
+dcEmsSite OBJECT IDENTIFIER ::= { dcEmsObjects 1 }
+
+dcEmsSiteId OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..64))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The site's identifier in the EMS configuration."
+    ::= { dcEmsSite 1 }
+
+dcEmsSiteName OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..255))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The site's name."
+    ::= { dcEmsSite 2 }
+
+dcEmsVersion OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..64))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The version of dc-ems."
+    ::= { dcEmsSite 3 }
+
+dcEmsPointCount OBJECT-TYPE
+    SYNTAX      Gauge32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The number of rows in dcEmsPointTable."
+    ::= { dcEmsSite 4 }
+
+dcEmsAlarmCount OBJECT-TYPE
+    SYNTAX      Gauge32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The number of alarms in the alarm list: active, or cleared but
+        not yet acknowledged, or shelved."
+    ::= { dcEmsSite 5 }
+
+dcEmsCriticalAlarms OBJECT-TYPE
+    SYNTAX      Gauge32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The number of critical alarms in the alarm list."
+    ::= { dcEmsSite 6 }
+
+dcEmsWarningAlarms OBJECT-TYPE
+    SYNTAX      Gauge32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The number of warnings in the alarm list."
+    ::= { dcEmsSite 7 }
+
+dcEmsAuditHeadId OBJECT-TYPE
+    SYNTAX      Gauge32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The identifier of the newest event in the EMS journal, which is
+        a hash chain. A manager that records this value with
+        dcEmsAuditHead now and then can later prove that the journal up
+        to that event was not changed."
+    ::= { dcEmsSite 8 }
+
+dcEmsAuditHead OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..64))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The hash, in hexadecimal, of the event dcEmsAuditHeadId names."
+    ::= { dcEmsSite 9 }
+
+-- Every point
+
+dcEmsPointTable OBJECT-TYPE
+    SYNTAX      SEQUENCE OF DcEmsPointEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        "Every point the EMS publishes: measurements, states and derived
+        values of every device and module."
+    ::= { dcEmsObjects 2 }
+
+dcEmsPointEntry OBJECT-TYPE
+    SYNTAX      DcEmsPointEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        "A point."
+    INDEX       { dcEmsPointIndex }
+    ::= { dcEmsPointTable 1 }
+
+DcEmsPointEntry ::= SEQUENCE {
+    dcEmsPointIndex   Unsigned32,
+    dcEmsPointKey     DisplayString,
+    dcEmsPointName    DisplayString,
+    dcEmsPointUnit    DisplayString,
+    dcEmsPointValue   DisplayString,
+    dcEmsPointMilli   Integer32,
+    dcEmsPointQuality INTEGER,
+    dcEmsPointAge     Gauge32,
+    dcEmsPointDevice  DisplayString
+}
+
+dcEmsPointIndex OBJECT-TYPE
+    SYNTAX      Unsigned32 (1..4294967295)
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        "The point's index. It is also the entPhysicalIndex of the
+        point's ENTITY-MIB and ENTITY-SENSOR-MIB rows, when it has them."
+    ::= { dcEmsPointEntry 1 }
+
+dcEmsPointKey OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..255))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The point key, <device>/<quantity>, such as
+        relay-pdu-a/ch1.voltage."
+    ::= { dcEmsPointEntry 2 }
+
+dcEmsPointName OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..255))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The point's name."
+    ::= { dcEmsPointEntry 3 }
+
+dcEmsPointUnit OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..32))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The unit, such as V, kW or %, or empty."
+    ::= { dcEmsPointEntry 4 }
+
+dcEmsPointValue OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..255))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The value as text: a number, true or false, or a state name.
+        Empty while the point has no value yet."
+    ::= { dcEmsPointEntry 5 }
+
+dcEmsPointMilli OBJECT-TYPE
+    SYNTAX      Integer32
+    UNITS       "thousandths of dcEmsPointUnit"
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The value times 1000, rounded, for managers that need an
+        integer; booleans read 1000 and 0. It saturates at the bounds of
+        Integer32 and is 0 for text values."
+    ::= { dcEmsPointEntry 6 }
+
+dcEmsPointQuality OBJECT-TYPE
+    SYNTAX      INTEGER {
+                    good(1),
+                    stale(2),
+                    bad(3),
+                    simulated(4)
+                }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "How far the value can be trusted. good: read in the last poll.
+        stale: the last good value of a device that stopped answering.
+        bad: the device reported it invalid, or it could not be decoded.
+        simulated: produced by the EMS's simulator, never by hardware."
+    ::= { dcEmsPointEntry 7 }
+
+dcEmsPointAge OBJECT-TYPE
+    SYNTAX      Gauge32
+    UNITS       "seconds"
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The seconds since the value was measured."
+    ::= { dcEmsPointEntry 8 }
+
+dcEmsPointDevice OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..64))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The device part of the point key."
+    ::= { dcEmsPointEntry 9 }
+
+-- The alarm list
+
+dcEmsAlarmTable OBJECT-TYPE
+    SYNTAX      SEQUENCE OF DcEmsAlarmEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        "The alarms in the alarm list."
+    ::= { dcEmsObjects 3 }
+
+dcEmsAlarmEntry OBJECT-TYPE
+    SYNTAX      DcEmsAlarmEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        "An alarm occurrence, from raise to acknowledgement and
+        clearing."
+    INDEX       { dcEmsAlarmIndex }
+    ::= { dcEmsAlarmTable 1 }
+
+DcEmsAlarmEntry ::= SEQUENCE {
+    dcEmsAlarmIndex    Unsigned32,
+    dcEmsAlarmKey      DisplayString,
+    dcEmsAlarmName     DisplayString,
+    dcEmsAlarmSeverity INTEGER,
+    dcEmsAlarmState    INTEGER,
+    dcEmsAlarmMessage  DisplayString,
+    dcEmsAlarmPoint    DisplayString,
+    dcEmsAlarmRaisedAt DisplayString
+}
+
+dcEmsAlarmIndex OBJECT-TYPE
+    SYNTAX      Unsigned32 (1..4294967295)
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        "The occurrence's number in the EMS's alarm history; it also
+        indexes the objects of the notifications about it."
+    ::= { dcEmsAlarmEntry 1 }
+
+dcEmsAlarmKey OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..64))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The alarm rule's identifier."
+    ::= { dcEmsAlarmEntry 2 }
+
+dcEmsAlarmName OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..255))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The alarm's name."
+    ::= { dcEmsAlarmEntry 3 }
+
+dcEmsAlarmSeverity OBJECT-TYPE
+    SYNTAX      INTEGER {
+                    warning(1),
+                    critical(2)
+                }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The alarm's severity."
+    ::= { dcEmsAlarmEntry 4 }
+
+dcEmsAlarmState OBJECT-TYPE
+    SYNTAX      INTEGER {
+                    activeUnacked(1),
+                    activeAcked(2),
+                    clearedUnacked(3),
+                    shelved(4)
+                }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The alarm's state, after ISA-18.2."
+    ::= { dcEmsAlarmEntry 5 }
+
+dcEmsAlarmMessage OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..255))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "What the alarm says, with the value and the limit."
+    ::= { dcEmsAlarmEntry 6 }
+
+dcEmsAlarmPoint OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..255))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The key of the point the alarm watches."
+    ::= { dcEmsAlarmEntry 7 }
+
+dcEmsAlarmRaisedAt OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..32))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "When the alarm raised, RFC 3339 in UTC."
+    ::= { dcEmsAlarmEntry 8 }
+
+-- Notifications, sent by the snmp_trap notification channel
+
+dcEmsTrapAlarmRaised NOTIFICATION-TYPE
+    OBJECTS     { dcEmsAlarmKey, dcEmsAlarmName, dcEmsAlarmSeverity,
+                  dcEmsAlarmMessage, dcEmsAlarmPoint }
+    STATUS      current
+    DESCRIPTION
+        "An alarm raised and its notification policy's delay passed."
+    ::= { dcEmsNotifications 1 }
+
+dcEmsTrapAlarmCleared NOTIFICATION-TYPE
+    OBJECTS     { dcEmsAlarmKey, dcEmsAlarmName, dcEmsAlarmSeverity,
+                  dcEmsAlarmMessage, dcEmsAlarmPoint }
+    STATUS      current
+    DESCRIPTION
+        "An alarm this manager was told about cleared."
+    ::= { dcEmsNotifications 2 }
+
+dcEmsTrapAlarmAcknowledged NOTIFICATION-TYPE
+    OBJECTS     { dcEmsAlarmKey, dcEmsAlarmName, dcEmsAlarmSeverity,
+                  dcEmsAlarmMessage, dcEmsAlarmPoint }
+    STATUS      current
+    DESCRIPTION
+        "Someone acknowledged an alarm this manager was told about."
+    ::= { dcEmsNotifications 3 }
+
+dcEmsTrapAlarmActive NOTIFICATION-TYPE
+    OBJECTS     { dcEmsAlarmKey, dcEmsAlarmName, dcEmsAlarmSeverity,
+                  dcEmsAlarmMessage, dcEmsAlarmPoint }
+    STATUS      current
+    DESCRIPTION
+        "An alarm is still active and not acknowledged (a repeat), or
+        its severity changed, or its policy escalated it."
+    ::= { dcEmsNotifications 4 }
+
+dcEmsTrapTest NOTIFICATION-TYPE
+    OBJECTS     { dcEmsSiteId }
+    STATUS      current
+    DESCRIPTION
+        "A test of the notification channel."
+    ::= { dcEmsNotifications 5 }
+
+-- Conformance
+
+dcEmsCompliances OBJECT IDENTIFIER ::= { dcEmsConformance 1 }
+dcEmsGroups      OBJECT IDENTIFIER ::= { dcEmsConformance 2 }
+
+dcEmsCompliance MODULE-COMPLIANCE
+    STATUS      current
+    DESCRIPTION
+        "What dc-ems implements."
+    MODULE      -- this module
+        MANDATORY-GROUPS { dcEmsSiteGroup, dcEmsPointGroup,
+                           dcEmsAlarmGroup, dcEmsNotificationGroup }
+    ::= { dcEmsCompliances 1 }
+
+dcEmsSiteGroup OBJECT-GROUP
+    OBJECTS     { dcEmsSiteId, dcEmsSiteName, dcEmsVersion, dcEmsPointCount,
+                  dcEmsAlarmCount, dcEmsCriticalAlarms, dcEmsWarningAlarms,
+                  dcEmsAuditHeadId, dcEmsAuditHead }
+    STATUS      current
+    DESCRIPTION
+        "The site summary."
+    ::= { dcEmsGroups 1 }
+
+dcEmsPointGroup OBJECT-GROUP
+    OBJECTS     { dcEmsPointKey, dcEmsPointName, dcEmsPointUnit,
+                  dcEmsPointValue, dcEmsPointMilli, dcEmsPointQuality,
+                  dcEmsPointAge, dcEmsPointDevice }
+    STATUS      current
+    DESCRIPTION
+        "The point table."
+    ::= { dcEmsGroups 2 }
+
+dcEmsAlarmGroup OBJECT-GROUP
+    OBJECTS     { dcEmsAlarmKey, dcEmsAlarmName, dcEmsAlarmSeverity,
+                  dcEmsAlarmState, dcEmsAlarmMessage, dcEmsAlarmPoint,
+                  dcEmsAlarmRaisedAt }
+    STATUS      current
+    DESCRIPTION
+        "The alarm table."
+    ::= { dcEmsGroups 3 }
+
+dcEmsNotificationGroup NOTIFICATION-GROUP
+    NOTIFICATIONS { dcEmsTrapAlarmRaised, dcEmsTrapAlarmCleared,
+                    dcEmsTrapAlarmAcknowledged, dcEmsTrapAlarmActive,
+                    dcEmsTrapTest }
+    STATUS      current
+    DESCRIPTION
+        "The notifications."
+    ::= { dcEmsGroups 4 }
+
+END

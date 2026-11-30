@@ -83,7 +83,7 @@ func (srv *Server) rpcMethods() map[string]rpcMethod {
 		"auth.me": {v, func(c rpcCall) (any, error) {
 			return meResponse{User: c.sess.User, CSRFToken: c.sess.CSRF, ExpiresAt: c.sess.ExpiresAt}, nil
 		}},
-		"site.get":     {v, func(rpcCall) (any, error) { return srv.siteInfo(), nil }},
+		"site.get": {v, func(rpcCall) (any, error) { return srv.siteInfo(), nil }},
 		"notifications.status": {v, func(rpcCall) (any, error) {
 			return NotificationStatus{Channels: srv.s.Notifications.Channels(), Policies: srv.s.Notifications.Policies(),
 				Pending: srv.s.Notifications.Pending(), Schedules: srv.s.Schedules.Status(time.Now())}, nil
