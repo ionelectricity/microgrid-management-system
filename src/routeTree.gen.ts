@@ -50,6 +50,9 @@ const AuthenticatedNotificationsIndexLazyImport = createFileRoute(
 const AuthenticatedHelpCenterIndexLazyImport = createFileRoute(
   '/_authenticated/help-center/',
 )()
+const AuthenticatedFloorplansIndexLazyImport = createFileRoute(
+  '/_authenticated/floorplans/',
+)()
 const AuthenticatedEnergyIndexLazyImport = createFileRoute(
   '/_authenticated/energy/',
 )()
@@ -232,6 +235,17 @@ const AuthenticatedHelpCenterIndexLazyRoute =
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any).lazy(() =>
     import('./routes/_authenticated/help-center/index.lazy').then(
+      (d) => d.Route,
+    ),
+  )
+
+const AuthenticatedFloorplansIndexLazyRoute =
+  AuthenticatedFloorplansIndexLazyImport.update({
+    id: '/floorplans/',
+    path: '/floorplans/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any).lazy(() =>
+    import('./routes/_authenticated/floorplans/index.lazy').then(
       (d) => d.Route,
     ),
   )
@@ -482,6 +496,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEnergyIndexLazyImport
       parentRoute: typeof AuthenticatedRouteImport
     }
+    '/_authenticated/floorplans/': {
+      id: '/_authenticated/floorplans/'
+      path: '/floorplans'
+      fullPath: '/floorplans'
+      preLoaderRoute: typeof AuthenticatedFloorplansIndexLazyImport
+      parentRoute: typeof AuthenticatedRouteImport
+    }
     '/_authenticated/help-center/': {
       id: '/_authenticated/help-center/'
       path: '/help-center'
@@ -555,6 +576,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAppsIndexLazyRoute: typeof AuthenticatedAppsIndexLazyRoute
   AuthenticatedChatsIndexLazyRoute: typeof AuthenticatedChatsIndexLazyRoute
   AuthenticatedEnergyIndexLazyRoute: typeof AuthenticatedEnergyIndexLazyRoute
+  AuthenticatedFloorplansIndexLazyRoute: typeof AuthenticatedFloorplansIndexLazyRoute
   AuthenticatedHelpCenterIndexLazyRoute: typeof AuthenticatedHelpCenterIndexLazyRoute
   AuthenticatedNotificationsIndexLazyRoute: typeof AuthenticatedNotificationsIndexLazyRoute
   AuthenticatedSystemIndexLazyRoute: typeof AuthenticatedSystemIndexLazyRoute
@@ -569,6 +591,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAppsIndexLazyRoute: AuthenticatedAppsIndexLazyRoute,
   AuthenticatedChatsIndexLazyRoute: AuthenticatedChatsIndexLazyRoute,
   AuthenticatedEnergyIndexLazyRoute: AuthenticatedEnergyIndexLazyRoute,
+  AuthenticatedFloorplansIndexLazyRoute: AuthenticatedFloorplansIndexLazyRoute,
   AuthenticatedHelpCenterIndexLazyRoute: AuthenticatedHelpCenterIndexLazyRoute,
   AuthenticatedNotificationsIndexLazyRoute:
     AuthenticatedNotificationsIndexLazyRoute,
@@ -602,6 +625,7 @@ export interface FileRoutesByFullPath {
   '/apps': typeof AuthenticatedAppsIndexLazyRoute
   '/chats': typeof AuthenticatedChatsIndexLazyRoute
   '/energy': typeof AuthenticatedEnergyIndexLazyRoute
+  '/floorplans': typeof AuthenticatedFloorplansIndexLazyRoute
   '/help-center': typeof AuthenticatedHelpCenterIndexLazyRoute
   '/notifications': typeof AuthenticatedNotificationsIndexLazyRoute
   '/settings/': typeof AuthenticatedSettingsIndexLazyRoute
@@ -631,6 +655,7 @@ export interface FileRoutesByTo {
   '/apps': typeof AuthenticatedAppsIndexLazyRoute
   '/chats': typeof AuthenticatedChatsIndexLazyRoute
   '/energy': typeof AuthenticatedEnergyIndexLazyRoute
+  '/floorplans': typeof AuthenticatedFloorplansIndexLazyRoute
   '/help-center': typeof AuthenticatedHelpCenterIndexLazyRoute
   '/notifications': typeof AuthenticatedNotificationsIndexLazyRoute
   '/settings': typeof AuthenticatedSettingsIndexLazyRoute
@@ -663,6 +688,7 @@ export interface FileRoutesById {
   '/_authenticated/apps/': typeof AuthenticatedAppsIndexLazyRoute
   '/_authenticated/chats/': typeof AuthenticatedChatsIndexLazyRoute
   '/_authenticated/energy/': typeof AuthenticatedEnergyIndexLazyRoute
+  '/_authenticated/floorplans/': typeof AuthenticatedFloorplansIndexLazyRoute
   '/_authenticated/help-center/': typeof AuthenticatedHelpCenterIndexLazyRoute
   '/_authenticated/notifications/': typeof AuthenticatedNotificationsIndexLazyRoute
   '/_authenticated/settings/': typeof AuthenticatedSettingsIndexLazyRoute
@@ -695,6 +721,7 @@ export interface FileRouteTypes {
     | '/apps'
     | '/chats'
     | '/energy'
+    | '/floorplans'
     | '/help-center'
     | '/notifications'
     | '/settings/'
@@ -723,6 +750,7 @@ export interface FileRouteTypes {
     | '/apps'
     | '/chats'
     | '/energy'
+    | '/floorplans'
     | '/help-center'
     | '/notifications'
     | '/settings'
@@ -753,6 +781,7 @@ export interface FileRouteTypes {
     | '/_authenticated/apps/'
     | '/_authenticated/chats/'
     | '/_authenticated/energy/'
+    | '/_authenticated/floorplans/'
     | '/_authenticated/help-center/'
     | '/_authenticated/notifications/'
     | '/_authenticated/settings/'
@@ -830,6 +859,7 @@ export const routeTree = rootRoute
         "/_authenticated/apps/",
         "/_authenticated/chats/",
         "/_authenticated/energy/",
+        "/_authenticated/floorplans/",
         "/_authenticated/help-center/",
         "/_authenticated/notifications/",
         "/_authenticated/system/",
@@ -914,6 +944,10 @@ export const routeTree = rootRoute
     },
     "/_authenticated/energy/": {
       "filePath": "_authenticated/energy/index.lazy.tsx",
+      "parent": "/_authenticated"
+    },
+    "/_authenticated/floorplans/": {
+      "filePath": "_authenticated/floorplans/index.lazy.tsx",
       "parent": "/_authenticated"
     },
     "/_authenticated/help-center/": {

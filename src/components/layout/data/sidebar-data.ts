@@ -10,6 +10,7 @@ import {
   IconLayoutDashboard,
   IconLock,
   IconLockAccess, // IconMessages,
+  IconMap2,
   IconNotification,
   IconPackages,
   IconPalette,
@@ -59,6 +60,11 @@ export const sidebarData: SidebarData = {
           title: 'Energy',
           url: '/energy',
           icon: IconBolt,
+        },
+        {
+          title: 'Floor plan',
+          url: '/floorplans',
+          icon: IconMap2,
         },
         {
           title: 'Devices',
