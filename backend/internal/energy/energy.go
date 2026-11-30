@@ -267,9 +267,8 @@ func scaleOf(unit string) float64 {
 // OnSamples is a hub listener: it takes the meters' readings.
 func (s *Service) OnSamples(batch []model.Sample) {
 	type reading struct {
-		at          time.Time
-		e, r, p     *float64
-		haveReading bool
+		at      time.Time
+		e, r, p *float64
 	}
 	var touched map[*meter]*reading
 	s.mu.Lock()
