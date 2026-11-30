@@ -195,9 +195,10 @@ const (
 	DriverSNMP      = "snmp"
 	DriverSunSpec   = "sunspec"
 	DriverEVCC      = "evcc"
+	DriverMbmd      = "mbmd"
 )
 
-const driverList = "ionlan, modbus, sunspec, snmp, evcc or simulator"
+const driverList = "ionlan, modbus, sunspec, mbmd, snmp, evcc or simulator"
 
 // Device is one polled device.
 type Device struct {
@@ -222,6 +223,7 @@ type Device struct {
 	SNMP      *SNMPDevice    `yaml:"snmp"`
 	SunSpec   *SunSpecDevice `yaml:"sunspec"`
 	EVCC      *EVCCDevice    `yaml:"evcc"`
+	Mbmd      *MbmdDevice    `yaml:"mbmd"`
 }
 
 // CommsAlarmEnabled reports whether a comms-loss alarm is wanted.
@@ -705,7 +707,7 @@ var ReservedIDs = map[string]bool{"dc": true, "env": true, "site": true, "snmp":
 
 func (d *Device) validate(v *validator, path string) {
 	blocks := 0
-	for _, b := range []bool{d.IonLAN != nil, d.Modbus != nil, d.Simulator != nil, d.SNMP != nil, d.SunSpec != nil, d.EVCC != nil} {
+	for _, b := range []bool{d.IonLAN != nil, d.Modbus != nil, d.Simulator != nil, d.SNMP != nil, d.SunSpec != nil, d.EVCC != nil, d.Mbmd != nil} {
 		if b {
 			blocks++
 		}
@@ -746,6 +748,13 @@ func (d *Device) validate(v *validator, path string) {
 			return
 		}
 		d.SunSpec.validate(v, path+".sunspec")
+		return
+	case DriverMbmd:
+		if d.Mbmd == nil {
+			v.add(path+".mbmd", "is required for driver mbmd")
+			return
+		}
+		d.Mbmd.validate(v, path+".mbmd")
 		return
 	case DriverEVCC:
 		if d.EVCC == nil {

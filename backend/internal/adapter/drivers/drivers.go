@@ -8,6 +8,7 @@ import (
 	"github.com/sampaio96/modsecur-ems/backend/internal/adapter"
 	"github.com/sampaio96/modsecur-ems/backend/internal/adapter/evcc"
 	"github.com/sampaio96/modsecur-ems/backend/internal/adapter/ionrelay"
+	"github.com/sampaio96/modsecur-ems/backend/internal/adapter/mbmd"
 	"github.com/sampaio96/modsecur-ems/backend/internal/adapter/modbusdev"
 	"github.com/sampaio96/modsecur-ems/backend/internal/adapter/sim"
 	"github.com/sampaio96/modsecur-ems/backend/internal/adapter/snmpdev"
@@ -30,6 +31,8 @@ func New(cfg *config.Config, d *config.Device, log *slog.Logger) (adapter.Adapte
 		return sunspec.New(d, log)
 	case config.DriverEVCC:
 		return evcc.New(d, cfg)
+	case config.DriverMbmd:
+		return mbmd.New(d, log)
 	}
 	return nil, fmt.Errorf("unknown driver %q", d.Driver)
 }

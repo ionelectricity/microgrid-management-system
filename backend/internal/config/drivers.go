@@ -2,8 +2,12 @@ package config
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
+
+	"github.com/volkszaehler/mbmd/meters"
+	"github.com/volkszaehler/mbmd/meters/rs485"
 
 	"github.com/sampaio96/modsecur-ems/backend/internal/model"
 )
@@ -63,6 +67,33 @@ type Alias struct {
 	Name  string   `yaml:"name"`
 }
 
+// MbmdDevice reads an energy meter that mbmd (volkszaehler/mbmd) knows by
+// model, such as the Eastron SDM630 (SDM), Janitza (JANITZA), ABB (ABB) or
+// Siemens PAC2200 (PAC2200), over Modbus RTU or TCP. mbmd's register
+// definitions name the registers; dc-ems reads them.
+type MbmdDevice struct {
+	URL      string `yaml:"url"`
+	UnitID   uint8  `yaml:"unit_id"`
+	Speed    uint   `yaml:"speed"`
+	DataBits uint   `yaml:"data_bits"`
+	Parity   string `yaml:"parity"`
+	StopBits uint   `yaml:"stop_bits"`
+	// Model is the mbmd meter type, such as SDM, SDM220, JANITZA, DZG.
+	Model string `yaml:"model"`
+	// Role prefixes the quantities: grid publishes grid.power,
+	// grid.import_energy and so on, as the dashboard expects for the grid
+	// connection; pv, battery, home, load or meter (the default) for
+	// others.
+	Role string `yaml:"role"`
+	// Measurements limits what is read, by mbmd measurement name (Power,
+	// Import, Export, VoltageL1, CurrentL1, ...). Default everything the
+	// model has.
+	Measurements []string `yaml:"measurements"`
+	// Invert flips the sign of power, for a meter installed the other way
+	// round, and swaps import and export.
+	Invert bool `yaml:"invert"`
+}
+
 // EVCCDevice reads an evcc instance's state over its REST API and sets
 // loadpoint and battery modes.
 type EVCCDevice struct {
@@ -119,6 +150,61 @@ func (s *SunSpecDevice) validate(v *validator, p string) {
 			v.add(fmt.Sprintf("%s.writable[%d]", p, i), "%q is not a SunSpec point such as m124.MinRsvPct", w)
 		}
 	}
+}
+
+// MbmdRoles are the quantity prefixes of mbmd meters.
+var MbmdRoles = map[string]bool{"grid": true, "pv": true, "battery": true, "home": true, "load": true, "meter": true}
+
+func (m *MbmdDevice) validate(v *validator, p string) {
+	checkModbusURL(v, p+".url", m.URL)
+	switch m.Parity {
+	case "", "none", "even", "odd":
+	default:
+		v.add(p+".parity", "must be none, even or odd")
+	}
+	if m.UnitID > 247 {
+		v.add(p+".unit_id", "must be 0-247")
+	}
+	if m.Role == "" {
+		m.Role = "meter"
+	}
+	if !MbmdRoles[m.Role] {
+		v.add(p+".role", "must be grid, pv, battery, home, load or meter")
+	}
+	ops, err := MbmdOperations(m.Model)
+	if err != nil {
+		v.add(p+".model", "%v", err)
+		return
+	}
+	for i, name := range m.Measurements {
+		meas, err := meters.MeasurementString(name)
+		if err != nil {
+			v.add(fmt.Sprintf("%s.measurements[%d]", p, i), "%q is not an mbmd measurement, such as Power, Import or VoltageL1", name)
+			continue
+		}
+		if !slices.ContainsFunc(ops, func(o rs485.Operation) bool { return o.IEC61850 == meas }) {
+			v.add(fmt.Sprintf("%s.measurements[%d]", p, i), "the %s meter has no %s", m.Model, name)
+		}
+	}
+}
+
+// MbmdOperations returns the register reads mbmd defines for a meter
+// type, matching the name without regard to case.
+func MbmdOperations(model string) ([]rs485.Operation, error) {
+	if model == "" {
+		return nil, fmt.Errorf("is required: an mbmd meter type, such as SDM, SDM220, JANITZA or DZG")
+	}
+	for t, factory := range rs485.Producers {
+		if strings.EqualFold(t, model) {
+			return factory().Produce(), nil
+		}
+	}
+	names := make([]string, 0, len(rs485.Producers))
+	for t := range rs485.Producers {
+		names = append(names, t)
+	}
+	slices.Sort(names)
+	return nil, fmt.Errorf("%q is not an mbmd meter type; use one of %s", model, strings.Join(names, ", "))
 }
 
 func checkModbusURL(v *validator, at, u string) {

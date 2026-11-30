@@ -213,3 +213,20 @@ func TestWebMountAppName(t *testing.T) {
 		t.Errorf("app: %q", got)
 	}
 }
+
+func TestMbmdDevice(t *testing.T) {
+	ok := minimal + `  - { id: m1, driver: mbmd, mbmd: { url: "rtu:///dev/ttyUSB0", unit_id: 2, model: SDM, role: grid, measurements: [Power, Import] } }
+`
+	if _, err := Parse([]byte(ok), t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	p := problems(t, minimal+`  - { id: m2, driver: mbmd, mbmd: { url: "tcp://192.168.10.9:502", model: NOPE } }
+  - { id: m3, driver: mbmd, mbmd: { url: "tcp://192.168.10.9:502", model: SDM220, role: x, measurements: [Nope, THDL3] } }
+`)
+	all := strings.Join(p, "\n")
+	for _, want := range []string{`"NOPE" is not an mbmd meter type`, `role: must be grid`, `"Nope" is not an mbmd measurement`, `the SDM220 meter has no THDL3`} {
+		if !strings.Contains(all, want) {
+			t.Errorf("missing %q in:\n%s", want, all)
+		}
+	}
+}
