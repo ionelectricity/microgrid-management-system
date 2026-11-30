@@ -16,6 +16,11 @@
 // for a battery. The battery power sign follows evcc's
 // sunspec-battery-control template, which reads model 802 W as positive
 // while discharging. Config aliases add or replace any of them.
+//
+// Writes are opt-in, each needs the maintenance role, and every write is
+// read back (control.go): the active power limit through model 704 or 123
+// (power_limit), the battery modes through model 124 (battery_control),
+// and point.write for the RW points listed in writable.
 package sunspec
 
 import (
@@ -39,6 +44,11 @@ import (
 )
 
 const maxRead = 120
+
+var (
+	_ adapter.Adapter    = (*Device)(nil)
+	_ adapter.Discoverer = (*Device)(nil)
+)
 
 type block struct {
 	id, nth int
@@ -91,9 +101,6 @@ func (d *Device) Points() []model.PointMeta {
 	}
 	return out
 }
-
-// Actions implements adapter.Adapter. The adapter only reads.
-func (d *Device) Actions() []adapter.Action { return nil }
 
 type logWriter struct{ l *slog.Logger }
 
@@ -253,7 +260,10 @@ func (d *Device) meta() []model.PointMeta {
 			if label == "" {
 				label = lp.def.Name
 			}
-			if lp.instance > 0 {
+			switch {
+			case lp.single:
+				label = fmt.Sprintf("%s %s", lp.group.Name, label)
+			case lp.instance > 0:
 				label = fmt.Sprintf("%s %d", label, lp.instance)
 			}
 			out = append(out, model.PointMeta{Key: d.key(quantity(b.id, b.nth, lp)), Name: fmt.Sprintf("%s (model %d)", label, b.id),
@@ -374,11 +384,6 @@ func (d *Device) Poll(ctx context.Context) ([]model.Sample, error) {
 }
 
 func round(f float64) float64 { return math.Round(f*1e6) / 1e6 }
-
-// Execute implements adapter.Adapter.
-func (d *Device) Execute(context.Context, adapter.Command) (adapter.Result, error) {
-	return adapter.Result{}, adapter.ErrUnsupported
-}
 
 // Close implements adapter.Adapter.
 func (d *Device) Close() error {

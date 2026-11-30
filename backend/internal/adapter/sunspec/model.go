@@ -102,6 +102,9 @@ type layoutPoint struct {
 	offset   int // registers from the start of the block (the ID register)
 	instance int // repeating group instance, 1-based; 0 in the fixed part
 	group    *groupDef
+	// single is true in a group that occurs once (no count): its points
+	// are named by the group, m704.PFWInj.PF.
+	single bool
 }
 
 // layout places a model's points in a block of length registers (the L
@@ -122,19 +125,25 @@ func layout(m *modelDef, length int) []layoutPoint {
 		}
 		count := 0
 		var name string
-		if json.Unmarshal(g.Count, &name) == nil && name != "" {
+		switch {
+		case len(g.Count) == 0:
+			// A group without a count occurs once, such as the
+			// power factor settings of model 704.
+			count = 1
+		case json.Unmarshal(g.Count, &name) == nil && name != "":
 			count = -1 // decided from the count point below
-		} else {
+		default:
 			_ = json.Unmarshal(g.Count, &count)
 		}
 		if count <= 0 {
 			// The repeats fill the rest of the block.
 			count = max(0, (length-off)/gs)
 		}
+		single := len(g.Count) == 0
 		for n := 1; n <= count && off+gs <= length; n++ {
 			for i := range g.Points {
 				p := &g.Points[i]
-				out = append(out, layoutPoint{def: p, offset: off, instance: n, group: g})
+				out = append(out, layoutPoint{def: p, offset: off, instance: n, group: g, single: single})
 				off += p.Size
 			}
 		}
@@ -148,6 +157,9 @@ func quantity(model, nth int, lp layoutPoint) string {
 	prefix := "m" + strconv.Itoa(model)
 	if nth > 1 {
 		prefix += "_" + strconv.Itoa(nth)
+	}
+	if lp.single {
+		return prefix + "." + lp.group.Name + "." + lp.def.Name
 	}
 	if lp.instance > 0 {
 		return prefix + "." + strconv.Itoa(lp.instance) + "." + lp.def.Name

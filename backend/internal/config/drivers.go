@@ -33,6 +33,25 @@ type SunSpecDevice struct {
 	// Aliases publish further points computed from SunSpec points, such
 	// as pv.power from two MPPT inputs. Keys are quantities.
 	Aliases map[string]Alias `yaml:"aliases"`
+
+	// PowerLimit adds sunspec.power_limit: the active power limit, in % of
+	// WMax, through model 704 (DER AC Controls) or 123 (Immediate
+	// Controls), the sequence of evcc's curtailable SunSpec templates.
+	PowerLimit bool `yaml:"power_limit"`
+	// PowerLimitRevert is written to the limit's revert time, so the
+	// inverter drops the limit by itself if it is not renewed. 0 writes
+	// none.
+	PowerLimitRevert Duration `yaml:"power_limit_revert"`
+	// BatteryControl adds battery.mode.normal, hold and charge through
+	// model 124 (Storage), with the writes of evcc's Fronius GEN24
+	// template.
+	BatteryControl bool `yaml:"battery_control"`
+	// MaxChargeRate is the grid charging rate of battery.mode.charge, in %
+	// of WChaMax. Required with battery_control.
+	MaxChargeRate float64 `yaml:"max_charge_rate"`
+	// Writable lists the RW points that maintenance users may write with
+	// point.write, such as m124.MinRsvPct. Default none.
+	Writable []string `yaml:"writable"`
 }
 
 // Alias is a sum of points, each optionally negated with a leading '-',
@@ -86,6 +105,18 @@ func (s *SunSpecDevice) validate(v *validator, p string) {
 			if !strings.HasPrefix(strings.TrimPrefix(term, "-"), "m") {
 				v.add(ap+".sum", "%q is not a SunSpec point such as m103.W or m160.1.DCW", term)
 			}
+		}
+	}
+	if s.BatteryControl && (s.MaxChargeRate <= 0 || s.MaxChargeRate > 100) {
+		v.add(p+".max_charge_rate", "battery_control needs the grid charging rate, 1-100 %% of WChaMax")
+	}
+	if s.PowerLimitRevert.D() < 0 || s.PowerLimitRevert.D() > 18*time.Hour {
+		v.add(p+".power_limit_revert", "must be 0 (none) to 18h")
+	}
+	for i, w := range s.Writable {
+		parts := strings.Split(w, ".")
+		if !strings.HasPrefix(w, "m") || len(parts) < 2 || len(parts) > 3 {
+			v.add(fmt.Sprintf("%s.writable[%d]", p, i), "%q is not a SunSpec point such as m124.MinRsvPct", w)
 		}
 	}
 }
