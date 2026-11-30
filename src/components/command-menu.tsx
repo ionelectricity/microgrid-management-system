@@ -1,11 +1,16 @@
 import React from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import {
+  IconAlertTriangle,
   IconArrowRightDashed,
+  IconCpu,
   IconDeviceLaptop,
+  IconMap2,
   IconMoon,
   IconSun,
 } from '@tabler/icons-react'
+import { useLive } from '@/api/live'
+import { useFloorPlans } from '@/api/queries'
 import { useSearch } from '@/context/search-context'
 import { useTheme } from '@/context/theme-context'
 import {
@@ -24,6 +29,11 @@ export function CommandMenu() {
   const navigate = useNavigate()
   const { setTheme } = useTheme()
   const { open, setOpen } = useSearch()
+  // The search bar finds pages, devices by name, id, location or driver,
+  // the open alarms and the floor plans.
+  const devices = useLive((s) => s.devices)
+  const alarms = useLive((s) => s.alarms).filter((a) => a.state !== 'closed')
+  const plans = useFloorPlans().data ?? []
 
   const runCommand = React.useCallback(
     (command: () => unknown) => {
@@ -75,6 +85,59 @@ export function CommandMenu() {
               })}
             </CommandGroup>
           ))}
+          {devices.length > 0 && (
+            <CommandGroup heading='Devices'>
+              {devices.map((d) => (
+                <CommandItem
+                  key={d.id}
+                  value={`device ${d.name} ${d.id} ${d.location ?? ''} ${d.driver} ${d.category ?? ''}`}
+                  onSelect={() => runCommand(() => navigate({ to: '/apps' }))}
+                >
+                  <IconCpu className='text-muted-foreground' />
+                  <span>{d.name}</span>
+                  <span className='ml-auto text-xs text-muted-foreground'>
+                    {[d.location, d.status].filter(Boolean).join(' · ')}
+                  </span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
+          {alarms.length > 0 && (
+            <CommandGroup heading='Open alarms'>
+              {alarms.map((a) => (
+                <CommandItem
+                  key={a.key}
+                  value={`alarm ${a.name} ${a.point} ${a.severity}`}
+                  onSelect={() => runCommand(() => navigate({ to: '/alarms' }))}
+                >
+                  <IconAlertTriangle
+                    className={
+                      a.severity === 'critical'
+                        ? 'text-red-600'
+                        : 'text-amber-600'
+                    }
+                  />
+                  <span>{a.name}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
+          {plans.length > 0 && (
+            <CommandGroup heading='Floor plans'>
+              {plans.map((p) => (
+                <CommandItem
+                  key={p.id}
+                  value={`floor plan ${p.name} ${p.markers.map((m) => m.label ?? '').join(' ')}`}
+                  onSelect={() =>
+                    runCommand(() => navigate({ to: '/floorplans' }))
+                  }
+                >
+                  <IconMap2 className='text-muted-foreground' />
+                  <span>{p.name}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
           <CommandSeparator />
           <CommandGroup heading='Theme'>
             <CommandItem onSelect={() => runCommand(() => setTheme('light'))}>
