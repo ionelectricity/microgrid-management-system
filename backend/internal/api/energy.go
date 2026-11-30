@@ -41,7 +41,50 @@ func (srv *Server) energyQuery(ctx context.Context, p energyParams) (*energy.Res
 	if q.From, err = parseTime(p.From, energy.Align(now, "1d", loc)); err != nil {
 		return nil, invalid("from: %v", err)
 	}
-	return srv.s.Energy.Query(ctx, q)
+	res, err := srv.s.Energy.Query(ctx, q)
+	if err == nil && srv.s.Tariffs != nil {
+		res.Currency = srv.s.Tariffs.Currency()
+	}
+	return res, err
+}
+
+// tariffsInfo returns the tariffs over a range, by default the next 24
+// hours.
+func (srv *Server) tariffsInfo(from, to string) (map[string]any, error) {
+	out := map[string]any{"tariffs": []any{}}
+	if srv.s.Tariffs == nil {
+		return out, nil
+	}
+	now := time.Now()
+	t, err := parseTime(to, now.Add(24*time.Hour))
+	if err != nil {
+		return nil, invalid("to: %v", err)
+	}
+	f, err := parseTime(from, now)
+	if err != nil {
+		return nil, invalid("from: %v", err)
+	}
+	if !t.After(f) || t.Sub(f) > 8*24*time.Hour {
+		return nil, invalid("the range must be positive and at most 8 days")
+	}
+	out["currency"] = srv.s.Tariffs.Currency()
+	out["tariffs"] = srv.s.Tariffs.Status(f, t)
+	return out, nil
+}
+
+func (srv *Server) tariffs(w http.ResponseWriter, r *http.Request) error {
+	out, err := srv.tariffsInfo(r.URL.Query().Get("from"), r.URL.Query().Get("to"))
+	if err != nil {
+		return err
+	}
+	return writeJSON(w, http.StatusOK, out)
+}
+
+func (srv *Server) plans(w http.ResponseWriter, _ *http.Request) error {
+	if srv.s.Plans == nil {
+		return writeJSON(w, http.StatusOK, []any{})
+	}
+	return writeJSON(w, http.StatusOK, srv.s.Plans.List())
 }
 
 func (srv *Server) energyGet(w http.ResponseWriter, r *http.Request) error {

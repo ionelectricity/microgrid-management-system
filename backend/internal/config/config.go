@@ -52,6 +52,10 @@ type Config struct {
 	System System `yaml:"system"`
 	// Energy configures the 15-minute energy accounting.
 	Energy Energy `yaml:"energy"`
+	// Tariffs price the grid energy; Plans run loads in the cheapest
+	// slots.
+	Tariffs *Tariffs `yaml:"tariffs"`
+	Plans   []Plan   `yaml:"plans"`
 	// SecretsFile holds device passcodes and the first administrator's
 	// password. It lives outside the repository, readable only by the
 	// service user.
@@ -629,6 +633,18 @@ func (c *Config) validate(v *validator) {
 	}
 	c.System.validate(v)
 	c.Energy.validate(v)
+	if c.Tariffs != nil {
+		c.Tariffs.validate(v, c)
+	}
+	planIDs := map[string]bool{}
+	for i := range c.Plans {
+		p := fmt.Sprintf("plans[%d]", i)
+		if planIDs[c.Plans[i].ID] {
+			v.add(p+".id", "%q is used twice", c.Plans[i].ID)
+		}
+		planIDs[c.Plans[i].ID] = true
+		c.Plans[i].validate(v, p, c)
+	}
 	ruleIDs := map[string]bool{}
 	for i := range c.Alarms {
 		path := fmt.Sprintf("alarms[%d]", i)

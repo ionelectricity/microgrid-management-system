@@ -218,6 +218,32 @@ timers:
     days: [daily]
     command: { action: io.set, target: sim-room, point: io.do2, value: false }
 
+# Energy in 15-minute slots. The meters are found by name: sim-dc.grid,
+# sim-dc.pv, sim-dc.battery, sim-room.facility and sim-room.it.
+energy:
+  auto: true
+
+# A made-up time-of-use tariff, for the demo only.
+tariffs:
+  currency: EUR
+  grid:
+    periods:
+      - { name: off-peak, from: "22:00", to: "08:00", price: 0.12 }
+      - { name: peak, days: [weekdays], from: "18:00", to: "21:00", price: 0.32 }
+      - { name: day, price: 0.21 }
+  feedin: { fixed: 0.05 }
+
+# Night purge: the extract fan runs two hours in the cheapest slots
+# between the evening timer and 07:00.
+plans:
+  - id: night-purge
+    name: Night purge in the cheapest two hours
+    by: "07:00"
+    window: 11h
+    duration: 2h
+    start: { action: io.set, target: sim-room, point: io.do2, value: true }
+    stop: { action: io.set, target: sim-room, point: io.do2, value: false }
+
 # High ports, so the demo runs without CAP_NET_BIND_SERVICE.
 snmp:
   agent:

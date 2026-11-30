@@ -58,6 +58,8 @@ func (srv *Server) routes() {
 	srv.route("GET /api/v1/energy", v, srv.energyGet)
 	srv.route("GET /api/v1/energy.csv", v, srv.energyCSV)
 	srv.route("GET /api/v1/energy/meters", v, srv.energyMeters)
+	srv.route("GET /api/v1/tariffs", v, srv.tariffs)
+	srv.route("GET /api/v1/plans", v, srv.plans)
 
 	srv.route("GET /api/v1/notifications", v, srv.notificationLog)
 	srv.route("GET /api/v1/notifications/status", v, srv.notificationStatus)
@@ -368,19 +370,22 @@ func parseTime(s string, def time.Time) (time.Time, error) {
 	if s == "" {
 		return def, nil
 	}
-	if strings.HasPrefix(s, "-") {
+	if strings.HasPrefix(s, "-") || strings.HasPrefix(s, "+") {
 		d, err := config.ParseDuration(s[1:])
 		if err != nil {
 			return time.Time{}, err
 		}
-		return time.Now().Add(-d), nil
+		if s[0] == '-' {
+			d = -d
+		}
+		return time.Now().Add(d), nil
 	}
 	if ms, err := strconv.ParseInt(s, 10, 64); err == nil {
 		return time.UnixMilli(ms), nil
 	}
 	t, err := time.Parse(time.RFC3339Nano, s)
 	if err != nil {
-		return time.Time{}, fmt.Errorf("%q is not RFC 3339, Unix milliseconds, or an offset such as -1h", s)
+		return time.Time{}, fmt.Errorf("%q is not RFC 3339, Unix milliseconds, or an offset such as -1h or +6h", s)
 	}
 	return t, nil
 }

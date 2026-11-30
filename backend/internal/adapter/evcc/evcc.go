@@ -33,6 +33,7 @@ import (
 	"github.com/sampaio96/modsecur-ems/backend/internal/adapter"
 	"github.com/sampaio96/modsecur-ems/backend/internal/config"
 	"github.com/sampaio96/modsecur-ems/backend/internal/model"
+	"github.com/sampaio96/modsecur-ems/backend/internal/planner"
 )
 
 // Actions.
@@ -198,6 +199,35 @@ func (d *Device) request(ctx context.Context, method, path string, out any) erro
 		body = wrapped.Result
 	}
 	return json.Unmarshal(body, out)
+}
+
+// Tariff reads one of evcc's tariffs (grid, feedin, co2, planner or
+// solar): the prices evcc knows, from now on, sorted by start.
+func (d *Device) Tariff(ctx context.Context, name string) (planner.Rates, error) {
+	var res struct {
+		Rates []struct {
+			Start time.Time `json:"start"`
+			End   time.Time `json:"end"`
+			Value *float64  `json:"value"`
+			Price *float64  `json:"price"` // releases before 0.130
+		} `json:"rates"`
+	}
+	if err := d.request(ctx, http.MethodGet, "/tariff/"+url.PathEscape(name), &res); err != nil {
+		return nil, err
+	}
+	out := make(planner.Rates, 0, len(res.Rates))
+	for _, r := range res.Rates {
+		v := r.Value
+		if v == nil {
+			v = r.Price
+		}
+		if v == nil || !r.End.After(r.Start) || math.IsNaN(*v) || math.IsInf(*v, 0) {
+			continue
+		}
+		out = append(out, planner.Rate{Start: r.Start, End: r.End, Value: *v})
+	}
+	slices.SortFunc(out, func(a, b planner.Rate) int { return a.Start.Compare(b.Start) })
+	return out, nil
 }
 
 func (d *Device) read(ctx context.Context) (*state, error) {

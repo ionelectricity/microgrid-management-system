@@ -39,10 +39,12 @@ import (
 	"github.com/sampaio96/modsecur-ems/backend/internal/journal"
 	"github.com/sampaio96/modsecur-ems/backend/internal/metrics"
 	"github.com/sampaio96/modsecur-ems/backend/internal/notification"
+	"github.com/sampaio96/modsecur-ems/backend/internal/plan"
 	"github.com/sampaio96/modsecur-ems/backend/internal/schedule"
 	"github.com/sampaio96/modsecur-ems/backend/internal/selfmon"
 	"github.com/sampaio96/modsecur-ems/backend/internal/snmp"
 	"github.com/sampaio96/modsecur-ems/backend/internal/sntp"
+	"github.com/sampaio96/modsecur-ems/backend/internal/tariff"
 	"github.com/sampaio96/modsecur-ems/backend/internal/timer"
 )
 
@@ -79,6 +81,8 @@ type Services struct {
 	ClockMonitor    *sntp.Monitor  // nil without sntp.monitor
 	Timers          *timer.Service
 	Energy          *energy.Service
+	Tariffs         *tariff.Service // nil without tariffs
+	Plans           *plan.Service
 }
 
 // Server is the HTTP handler.

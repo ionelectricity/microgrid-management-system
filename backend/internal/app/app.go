@@ -15,6 +15,7 @@ import (
 
 	"github.com/sampaio96/modsecur-ems/backend/internal/adapter"
 	"github.com/sampaio96/modsecur-ems/backend/internal/adapter/drivers"
+	"github.com/sampaio96/modsecur-ems/backend/internal/adapter/evcc"
 	"github.com/sampaio96/modsecur-ems/backend/internal/alarm"
 	"github.com/sampaio96/modsecur-ems/backend/internal/api"
 	"github.com/sampaio96/modsecur-ems/backend/internal/auth"
@@ -31,10 +32,13 @@ import (
 	"github.com/sampaio96/modsecur-ems/backend/internal/metrics"
 	"github.com/sampaio96/modsecur-ems/backend/internal/model"
 	"github.com/sampaio96/modsecur-ems/backend/internal/notification"
+	"github.com/sampaio96/modsecur-ems/backend/internal/plan"
+	"github.com/sampaio96/modsecur-ems/backend/internal/planner"
 	"github.com/sampaio96/modsecur-ems/backend/internal/schedule"
 	"github.com/sampaio96/modsecur-ems/backend/internal/selfmon"
 	"github.com/sampaio96/modsecur-ems/backend/internal/snmp"
 	"github.com/sampaio96/modsecur-ems/backend/internal/sntp"
+	"github.com/sampaio96/modsecur-ems/backend/internal/tariff"
 	"github.com/sampaio96/modsecur-ems/backend/internal/timer"
 )
 
@@ -272,6 +276,23 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, version st
 	if err != nil {
 		return nil, err
 	}
+	var tariffs *tariff.Service
+	var rates plan.Rates
+	if cfg.Tariffs != nil {
+		tariffs = tariff.New(tariff.Options{Config: cfg.Tariffs, Loc: cfg.Location(), DB: d, Log: log,
+			Fetch: func(ctx context.Context, dev, name string) (planner.Rates, error) {
+				e, ok := ads[dev].(*evcc.Device)
+				if !ok {
+					return nil, fmt.Errorf("%s is not a running evcc device", dev)
+				}
+				return e.Tariff(ctx, name)
+			}})
+		rates = tariffs
+	}
+	plans, err := plan.New(cfg, rates, cmds, d, log)
+	if err != nil {
+		return nil, err
+	}
 	var agent *snmp.Agent
 	if cfg.SNMP != nil && cfg.SNMP.Agent != nil {
 		agent, err = snmp.NewAgent(ctx, snmp.Sources{Config: cfg, Hub: h, Alarms: eng, Journal: j, Version: version,
@@ -292,7 +313,8 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, version st
 	s := &api.Services{Config: cfg, DB: d, Hub: h, Collector: col, Historian: hist, Journal: j, Alarms: eng,
 		Auth: authSvc, Commands: cmds, DC: dc, Env: env, Metrics: reg, Events: events, Version: version,
 		Started: started, TLS: tlsCfg != nil, Notifications: disp, NotificationLog: nstore, Schedules: scheds,
-		SelfMon: self, SNMPAgent: agent, Traps: traps, SNTPServer: sntpSrv, ClockMonitor: clockMon, Timers: timers, Energy: en}
+		SelfMon: self, SNMPAgent: agent, Traps: traps, SNTPServer: sntpSrv, ClockMonitor: clockMon, Timers: timers, Energy: en,
+		Tariffs: tariffs, Plans: plans}
 	a := &App{Services: s, Handler: api.New(s, log).Handler(), Addrs: addrs, log: log, tls: tlsCfg}
 	ok = true
 	return a, nil
@@ -379,6 +401,10 @@ func (a *App) Start() error {
 	a.goRun(func(ctx context.Context) { s.SelfMon.Run(ctx) })
 	a.goRun(func(ctx context.Context) { s.Timers.Run(ctx) })
 	a.goRun(func(ctx context.Context) { s.Energy.Run(ctx) })
+	a.goRun(func(ctx context.Context) { s.Plans.Run(ctx) })
+	if s.Tariffs != nil {
+		a.goRun(func(ctx context.Context) { s.Tariffs.Run(ctx) })
+	}
 	if s.ClockMonitor != nil {
 		a.goRun(func(ctx context.Context) { s.ClockMonitor.Run(ctx) })
 	}

@@ -113,6 +113,19 @@ func (srv *Server) rpcMethods() map[string]rpcMethod {
 			}
 			return srv.energyQuery(c.ctx, p)
 		}},
+		"tariffs.get": {v, func(c rpcCall) (any, error) {
+			var p rangeParams
+			if err := c.bind(&p); err != nil {
+				return nil, err
+			}
+			return srv.tariffsInfo(p.From, p.To)
+		}},
+		"plans.list": {v, func(rpcCall) (any, error) {
+			if srv.s.Plans == nil {
+				return []any{}, nil
+			}
+			return srv.s.Plans.List(), nil
+		}},
 		"energy.meters": {v, func(rpcCall) (any, error) {
 			if srv.s.Energy == nil {
 				return []any{}, nil

@@ -46,6 +46,15 @@ func (f *fakeEVCC) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, f.state)
 		return
 	}
+	switch r.URL.Path {
+	case "/api/tariff/grid": // the current form
+		_, _ = io.WriteString(w, `{"rates":[{"start":"2026-11-02T11:00:00Z","end":"2026-11-02T11:15:00Z","value":0.31},
+			{"start":"2026-11-02T10:45:00Z","end":"2026-11-02T11:00:00Z","value":0.29},{"start":"2026-11-02T11:15:00Z","end":"2026-11-02T11:15:00Z","value":1}]}`)
+		return
+	case "/api/tariff/feedin": // releases before 0.130
+		_, _ = io.WriteString(w, `{"result":{"rates":[{"start":"2026-11-02T10:00:00Z","end":"2026-11-02T11:00:00Z","price":0.07}]}}`)
+		return
+	}
 	f.calls = append(f.calls, r.Method+" "+r.URL.Path)
 	if strings.HasPrefix(r.URL.Path, "/api/loadpoints/9/") {
 		http.Error(w, "loadpoint not found", http.StatusBadRequest)
@@ -170,5 +179,23 @@ func TestEVCCCommands(t *testing.T) {
 	want := []string{"POST /api/loadpoints/1/mode/now", "POST /api/batterymode/holddischarge", "DELETE /api/batterymode"}
 	if strings.Join(f.calls, "|") != strings.Join(want, "|") {
 		t.Fatalf("%q", f.calls)
+	}
+}
+
+func TestEVCCTariff(t *testing.T) {
+	srv := httptest.NewServer(&fakeEVCC{state: currentState})
+	defer srv.Close()
+	d := newDevice(t, srv.URL)
+	r, err := d.Tariff(context.Background(), "grid")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Sorted, and the empty rate dropped.
+	if len(r) != 2 || r[0].Value != 0.29 || r[1].Value != 0.31 || !r[0].End.Equal(r[1].Start) {
+		t.Fatalf("grid rates %+v", r)
+	}
+	r, err = d.Tariff(context.Background(), "feedin")
+	if err != nil || len(r) != 1 || r[0].Value != 0.07 {
+		t.Fatalf("feedin rates %+v %v", r, err)
 	}
 }
