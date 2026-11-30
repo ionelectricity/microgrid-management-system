@@ -27,6 +27,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { CommandButton } from '@/components/command-button'
+import { ChargePointCard, CircuitsCard } from './charging'
 
 function num(p: PointState | undefined): number | undefined {
   return typeof p?.value === 'number' ? p.value : undefined
@@ -384,6 +385,7 @@ function EnergyCard({
     const a = dev?.actions?.find((x) => x.name === m.action)
     return a ? [{ ...m, minRole: a.minRole, description: a.description }] : []
   })
+  const limit = dev?.actions?.find((a) => a.name === 'sunspec.power_limit')
   return (
     <Card data-testid={`energy-${id}`}>
       <CardHeader className='pb-2'>
@@ -434,8 +436,29 @@ function EnergyCard({
           />
         )}
         {home && <Row label='Home' value={formatValue(home, 2)} />}
-        {modes.length > 0 && (
+        {(modes.length > 0 || limit) && (
           <div className='flex flex-wrap gap-1 border-t pt-2'>
+            {limit && (
+              <CommandButton
+                size='sm'
+                variant='outline'
+                disabled={!allows(limit.minRole)}
+                request={{ action: limit.name, target: id }}
+                title='Active power limit'
+                description={`${limit.description} The inverter reads the value back; the command is logged.`}
+                confirmText='Set the limit'
+                input={{
+                  label: 'Power limit',
+                  unit: '% of the rating',
+                  min: 0,
+                  max: 100,
+                  step: 1,
+                  initial: 100,
+                }}
+              >
+                Power limit
+              </CommandButton>
+            )}
             {modes.map((m) => (
               <CommandButton
                 key={m.action}
@@ -618,11 +641,22 @@ export function PowerTab() {
   const ups = upsDevices(points)
   const energy = energyDevices(points, dcDevice)
   const relays = relayDevices(devices)
+  const chargers = devices
+    .filter((d) => d.driver === 'ocpp')
+    .map((d) => {
+      const conns = new Set<number>()
+      for (const m of points) {
+        const c = new RegExp(`^${d.id}/c(\\d+)\\.status$`).exec(m.key)
+        if (c) conns.add(Number(c[1]))
+      }
+      return { dev: d, connectors: [...conns].sort((a, b) => a - b) }
+    })
   const pue = env.data?.pue
   const covered = new Set<string | undefined>([
     ...ups,
     ...energy.map((e) => e.id),
     ...relays.map((d) => d.id),
+    ...chargers.map((c) => c.dev.id),
     dcDevice,
   ])
   const others = devices
@@ -671,6 +705,18 @@ export function PowerTab() {
           ))}
         </div>
       )}
+      {chargers.length > 0 && (
+        <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
+          {chargers.map((c) => (
+            <ChargePointCard
+              key={c.dev.id}
+              dev={c.dev}
+              connectors={c.connectors}
+            />
+          ))}
+        </div>
+      )}
+      <CircuitsCard />
       {others.length > 0 && (
         <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
           {others.map((o) => (
@@ -685,12 +731,13 @@ export function PowerTab() {
         !dc &&
         energy.length === 0 &&
         relays.length === 0 &&
+        chargers.length === 0 &&
         others.length === 0 && (
           <p className='text-sm text-muted-foreground'>
             No power devices are configured: UPSs (driver snmp with
             maps/snmp/ups-mib.yaml), inverters (sunspec, or modbus with a Deye
-            map), evcc, iON Smart Relays, the dcgrid module, or devices with
-            category psu, pdu or meter.
+            map), evcc, OCPP charge points, iON Smart Relays, the dcgrid module,
+            or devices with category psu, pdu or meter.
           </p>
         )}
     </div>
