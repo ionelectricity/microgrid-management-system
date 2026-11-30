@@ -18,7 +18,6 @@ import (
 	"github.com/sampaio96/modsecur-ems/backend/internal/energy"
 	"github.com/sampaio96/modsecur-ems/backend/internal/historian"
 	"github.com/sampaio96/modsecur-ems/backend/internal/metrics"
-	"github.com/sampaio96/modsecur-ems/backend/internal/model"
 	"github.com/sampaio96/modsecur-ems/backend/internal/notification"
 )
 
@@ -127,24 +126,29 @@ func newRig(t *testing.T) *rig {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Temperatures and the device's communication over that day.
-	hist := historian.New(d, log, metrics.New(), historian.Options{})
-	hctx, cancel := context.WithCancel(ctx)
-	go hist.Run(hctx)
-	var batch []model.Sample
+	// Temperatures and the device's communication over that day, in the
+	// historian's one-minute tier, rolled up to the end of the day.
+	res, err := d.W.ExecContext(ctx, `INSERT INTO points (key) VALUES ('sim/zone1.cold.temperature')`)
+	must(nil, err)
+	tempID, _ := res.LastInsertId()
+	res, err = d.W.ExecContext(ctx, `INSERT INTO points (key) VALUES ('sim/comm.online')`)
+	must(nil, err)
+	onlineID, _ := res.LastInsertId()
 	for m := 0; m < 24*60; m++ {
-		at := day.Add(time.Duration(m) * time.Minute)
+		ms := day.Add(time.Duration(m) * time.Minute).UnixMilli()
 		temp := 22.0
 		if m >= 600 && m < 620 {
 			temp = 28 // 20 minutes over the 27 °C warning
 		}
-		batch = append(batch,
-			model.Sample{Key: "sim/zone1.cold.temperature", Value: model.Number(temp), Time: at, Quality: model.QualitySimulated},
-			model.Sample{Key: "sim/comm.online", Value: model.Bool(m < 720 || m >= 780), Time: at, Quality: model.QualityGood})
+		online := 1.0
+		if m >= 720 && m < 780 {
+			online = 0 // an hour without answers
+		}
+		must(d.W.ExecContext(ctx, `INSERT INTO samples_1m (point_id, ts, vmin, vmax, vavg, n) VALUES (?, ?, ?, ?, ?, 60), (?, ?, ?, ?, ?, 60)`,
+			tempID, ms, temp, temp, temp, onlineID, ms, online, online, online))
 	}
-	hist.Write(batch)
-	cancel()
-	hist.Wait()
+	must(nil, d.SetKV(ctx, "rollup_1m_until", strconv.FormatInt(day.Add(24*time.Hour).UnixMilli(), 10)))
+	hist := historian.New(d, log, metrics.New(), historian.Options{})
 	r.db = d
 	r.cfg = cfg
 	r.svc = NewService(Options{Sources: Sources{Config: cfg, Energy: en, Currency: "EUR", Historian: hist, Version: "test",
@@ -181,6 +185,16 @@ func TestWrite(t *testing.T) {
 	}
 	if n := checkPDF(t, buf.Bytes()); n < 1 {
 		t.Fatalf("%d pages", n)
+	}
+	// What the environment and availability tables show.
+	limit := 27.0
+	st, ok, err := r.svc.src.Historian.Summarize(context.Background(), "sim/zone1.cold.temperature", from, from.AddDate(0, 0, 1), &limit)
+	if err != nil || !ok || st.MinutesAbove != 20 || st.Max != 28 {
+		t.Fatalf("temperature %+v %v %v", st, ok, err)
+	}
+	st, ok, err = r.svc.src.Historian.Summarize(context.Background(), "sim/comm.online", from, from.AddDate(0, 0, 1), nil)
+	if err != nil || !ok || st.Minutes != 1440 || st.Share != 1380 {
+		t.Fatalf("availability %+v %v %v", st, ok, err)
 	}
 	if os.Getenv("REPORT_OUT") != "" {
 		_ = os.WriteFile(os.Getenv("REPORT_OUT"), buf.Bytes(), 0o644)

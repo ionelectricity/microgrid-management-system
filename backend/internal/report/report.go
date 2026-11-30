@@ -240,8 +240,13 @@ func (d *doc) energy(ctx context.Context, from, to time.Time) error {
 		d.note("Energy accounting is not running.")
 		return nil
 	}
+	// The chart's bars: hours for a day or two, days up to two months,
+	// months beyond.
 	step := "1d"
-	if to.Sub(from) > 62*24*time.Hour {
+	switch span := to.Sub(from); {
+	case span <= 49*time.Hour:
+		step = "1h"
+	case span > 62*24*time.Hour:
 		step = "1mo"
 	}
 	res, err := d.src.Energy.Query(ctx, energy.Query{From: from, To: to, Step: step, Loc: d.loc})
@@ -363,8 +368,15 @@ func (d *doc) chart(res *energy.Result) {
 			p.Line(x0, y, x0+w, y)
 		}
 	}
+	// One slot per bucket of the period, not only those with energy.
+	if res.Step == "1h" || res.Step == "1d" {
+		buckets = buckets[:0]
+		for t := res.From; t.Before(res.To); t = energy.Next(t, res.Step, d.loc) {
+			buckets = append(buckets, t.UnixMilli())
+		}
+	}
 	slot := w / float64(len(buckets))
-	bar := slot * 0.8 / float64(len(series))
+	bar := min(slot*0.8/float64(len(series)), 10)
 	for i, ts := range buckets {
 		for j, s := range series {
 			v := s.values[ts]
@@ -373,12 +385,17 @@ func (d *doc) chart(res *energy.Result) {
 			}
 			bh := h * v / top
 			p.SetFillColor(s.color[0], s.color[1], s.color[2])
-			p.Rect(x0+float64(i)*slot+slot*0.1+float64(j)*bar, y0+h-bh, bar, bh, "F")
+			off := (slot - bar*float64(len(series))) / 2
+			p.Rect(x0+float64(i)*slot+off+float64(j)*bar, y0+h-bh, bar, bh, "F")
 		}
 		if len(buckets) <= 16 || i%int(math.Ceil(float64(len(buckets))/16)) == 0 {
-			label := time.UnixMilli(ts).In(d.loc).Format("02")
-			if res.Step == "1mo" {
-				label = time.UnixMilli(ts).In(d.loc).Format("Jan")
+			lt := time.UnixMilli(ts).In(d.loc)
+			label := lt.Format("02")
+			switch res.Step {
+			case "1h":
+				label = lt.Format("15h")
+			case "1mo":
+				label = lt.Format("Jan")
 			}
 			p.SetXY(x0+float64(i)*slot, y0+h+0.5)
 			p.CellFormat(slot, 4, label, "", 0, "C", false, 0, "")
@@ -392,10 +409,7 @@ func (d *doc) chart(res *energy.Result) {
 		p.SetX(p.GetX() + 4)
 		p.CellFormat(p.GetStringWidth(s.name)+6, 5, s.name, "", 0, "L", false, 0, "")
 	}
-	unit := "day"
-	if res.Step == "1mo" {
-		unit = "month"
-	}
+	unit := map[string]string{"1h": "hour", "1d": "day", "1mo": "month"}[res.Step]
 	p.CellFormat(0, 5, "kWh per "+unit, "", 1, "R", false, 0, "")
 	p.SetY(y0 + h + 13)
 }
@@ -511,10 +525,10 @@ func (d *doc) availability(ctx context.Context, from, to time.Time) error {
 }
 
 func (d *doc) alarms(ctx context.Context, from, to time.Time) error {
-	d.heading("Alarms")
 	if d.src.Alarms == nil {
 		return nil
 	}
+	d.heading("Alarms")
 	list, err := d.src.Alarms.History(ctx, alarm.HistoryFilter{From: from, To: to, Limit: 100000})
 	if err != nil {
 		return err
@@ -551,10 +565,10 @@ func (d *doc) alarms(ctx context.Context, from, to time.Time) error {
 }
 
 func (d *doc) notifications(ctx context.Context, from, to time.Time) error {
-	d.heading("Notifications")
 	if d.src.Notifications == nil {
 		return nil
 	}
+	d.heading("Notifications")
 	list, err := d.src.Notifications.List(ctx, notification.Filter{From: from, To: to, Limit: 100000})
 	if err != nil {
 		return err
@@ -599,10 +613,10 @@ func (d *doc) notifications(ctx context.Context, from, to time.Time) error {
 }
 
 func (d *doc) commands(ctx context.Context, from, to time.Time) error {
-	d.heading("Commands")
 	if d.src.Commands == nil {
 		return nil
 	}
+	d.heading("Commands")
 	list, err := d.src.Commands.List(ctx, command.Filter{From: from, To: to, Limit: 100000})
 	if err != nil {
 		return err
