@@ -64,6 +64,21 @@ test('login, live view, a command and an alarm', async ({ page }) => {
   await expect(page.getByText('Simulated server room')).toBeVisible()
   await expect(page.getByText('Communicating').first()).toBeVisible()
 
+  // User management: an admin adds an operator with a temporary password.
+  await page.getByRole('link', { name: 'Users' }).click()
+  await page.getByRole('button', { name: 'Add user' }).click()
+  const add = page.getByRole('dialog', { name: 'Add user' })
+  await add.getByLabel('User name').fill('op1')
+  await add.getByLabel('Name', { exact: true }).fill('Night shift')
+  await add.getByRole('combobox').click()
+  await page.getByRole('option', { name: 'Operator' }).click()
+  await add.getByLabel('Password').fill('temporary password 1')
+  await add.getByRole('button', { name: 'Add user' }).click()
+  const opRow = page.getByRole('row', { name: /op1/ })
+  await expect(opRow).toBeVisible()
+  await expect(opRow.getByText('Operator')).toBeVisible()
+  await expect(opRow.getByText('Temporary password')).toBeVisible()
+
   // Logging out ends the session.
   await page.getByRole('button', { name: 'Account menu' }).click()
   await page.getByRole('menuitem', { name: 'Log out' }).click()
