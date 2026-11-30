@@ -103,6 +103,16 @@ func TestOperations(t *testing.T) {
 		return false
 	}
 
+	t.Run("the site keys are camelCase, as in the webhook body", func(t *testing.T) {
+		var s struct {
+			Site map[string]string `json:"site"`
+		}
+		c.do("GET", "/api/v1/site", nil, &s)
+		if s.Site["id"] == "" || s.Site["timezone"] == "" {
+			t.Fatalf("%+v", s.Site)
+		}
+	})
+
 	t.Run("a critical alarm notifies, the acknowledgement too", func(t *testing.T) {
 		var rec commandRecord
 		c.do("POST", "/api/v1/commands", map[string]any{"action": "sim.inject", "target": "room", "sector": 1, "value": "leak", "confirm": true}, &rec)

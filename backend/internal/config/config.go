@@ -64,9 +64,9 @@ type Config struct {
 
 // Site identifies the installation.
 type Site struct {
-	ID       string `yaml:"id"`
-	Name     string `yaml:"name"`
-	Timezone string `yaml:"timezone"`
+	ID       string `yaml:"id" json:"id"`
+	Name     string `yaml:"name" json:"name"`
+	Timezone string `yaml:"timezone" json:"timezone"`
 }
 
 // Server configures the HTTPS listener.
