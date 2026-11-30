@@ -2,6 +2,7 @@ import {
   // IconBarrierBlock,
   // IconBrowserCheck,
   IconBell,
+  IconBolt,
   IconBug,
   IconChecklist,
   IconError404,
@@ -53,6 +54,11 @@ export const sidebarData: SidebarData = {
           title: 'Alarms',
           url: '/alarms',
           icon: IconChecklist,
+        },
+        {
+          title: 'Energy',
+          url: '/energy',
+          icon: IconBolt,
         },
         {
           title: 'Devices',
