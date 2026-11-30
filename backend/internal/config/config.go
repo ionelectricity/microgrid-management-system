@@ -282,8 +282,9 @@ type Modbus struct {
 
 // Simulator profiles.
 const (
-	ProfileDataCenter = "datacenter"
-	ProfileDCBus      = "dcbus"
+	ProfileDataCenter  = "datacenter"
+	ProfileDCBus       = "dcbus"
+	ProfileChargePoint = "chargepoint"
 )
 
 // Simulator configures the simulator adapter. Its values are always flagged
@@ -295,6 +296,9 @@ type Simulator struct {
 	Zones int `yaml:"zones"`
 	// Sectors is the number of sector controllers in the dcbus profile.
 	Sectors int `yaml:"sectors"`
+	// Station is the ocpp device the chargepoint profile connects as, to
+	// dc-ems's own central system.
+	Station string `yaml:"station"`
 }
 
 // Severities.
@@ -865,8 +869,12 @@ func (d *Device) validate(v *validator, path string) {
 	case DriverSimulator:
 		switch d.Simulator.Profile {
 		case ProfileDataCenter, ProfileDCBus:
+		case ProfileChargePoint:
+			if d.Simulator.Station == "" {
+				v.add(path+".simulator.station", "names the ocpp device the simulated charge point connects as")
+			}
 		default:
-			v.add(path+".simulator.profile", "must be datacenter or dcbus")
+			v.add(path+".simulator.profile", "must be datacenter, dcbus or chargepoint")
 		}
 		if d.Simulator.Zones < 1 || d.Simulator.Zones > 32 {
 			v.add(path+".simulator.zones", "must be 1-32")

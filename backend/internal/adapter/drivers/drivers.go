@@ -31,6 +31,9 @@ func New(cfg *config.Config, d *config.Device, log *slog.Logger, deps Deps) (ada
 	case config.DriverModbus:
 		return modbusdev.New(d, log)
 	case config.DriverSimulator:
+		if d.Simulator.Profile == config.ProfileChargePoint {
+			return sim.NewChargePoint(d, cfg)
+		}
 		return sim.New(d), nil
 	case config.DriverSNMP:
 		return snmpdev.New(d, cfg)

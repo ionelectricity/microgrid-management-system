@@ -29,6 +29,12 @@ const (
 	ActionUnlock       = "ocpp.unlock"
 )
 
+// The identity dc-ems's simulated charge point boots with (package sim).
+const (
+	simVendor = "dc-ems"
+	simModel  = "simulator"
+)
+
 // connector is what a station said about one connector.
 type connector struct {
 	Status, Error, Info string
@@ -358,8 +364,13 @@ func (st *Station) Poll(context.Context) ([]model.Sample, error) {
 		return nil, fmt.Errorf("station %s is not connected", st.id)
 	}
 	var out []model.Sample
-	put := func(q string, v model.Value) {
-		out = append(out, model.Sample{Key: st.key(q), Value: v, Time: now, Quality: model.QualityGood})
+	q := model.QualityGood
+	if st.vendor == simVendor && st.model == simModel {
+		// dc-ems's simulated charge point: its values are not measured.
+		q = model.QualitySimulated
+	}
+	put := func(k string, v model.Value) {
+		out = append(out, model.Sample{Key: st.key(k), Value: v, Time: now, Quality: q})
 	}
 	num := func(q string, p *float64, f float64) {
 		if p != nil {
