@@ -249,25 +249,32 @@ func (s *SNMP) validate(v *validator, allowWildcard bool) {
 	}
 }
 
-func (s *SNMP) secrets() []string {
-	var out []string
-	add := func(users []SNMPUser) {
-		for _, u := range users {
-			out = append(out, u.AuthSecret)
-			if u.Priv != "none" {
-				out = append(out, u.PrivSecret)
-			}
-		}
+func agentComms(a *SNMPAgent) []string {
+	if a == nil {
+		return nil
 	}
-	if a := s.Agent; a != nil {
-		out = append(out, a.CommunitySecrets...)
-		add(a.Users)
+	return a.CommunitySecrets
+}
+
+func agentUsers(a *SNMPAgent) []SNMPUser {
+	if a == nil {
+		return nil
 	}
-	if t := s.Traps; t != nil {
-		out = append(out, t.CommunitySecrets...)
-		add(t.Users)
+	return a.Users
+}
+
+func trapComms(t *SNMPTraps) []string {
+	if t == nil {
+		return nil
 	}
-	return out
+	return t.CommunitySecrets
+}
+
+func trapUsers(t *SNMPTraps) []SNMPUser {
+	if t == nil {
+		return nil
+	}
+	return t.Users
 }
 
 // SNMPDevice polls a device over SNMP with an OID map.

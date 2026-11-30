@@ -896,13 +896,21 @@ func (c *Config) loadExternal() error {
 			v.add(at, "secret %q is not in the secrets file", name)
 		}
 	}
+	// RFC 3414 section 11.2: SNMPv3 passphrases have at least 8
+	// characters; net-snmp and most managers refuse shorter ones.
+	pass := func(at, name string) {
+		need(at, name)
+		if val, ok := c.Secrets.Values[name]; ok && len(val) < 8 {
+			v.add(at, "secret %q is shorter than 8 characters, the SNMPv3 minimum", name)
+		}
+	}
 	user := func(at string, u *SNMPUser) {
 		if u == nil {
 			return
 		}
-		need(at+".auth_secret", u.AuthSecret)
+		pass(at+".auth_secret", u.AuthSecret)
 		if u.Priv != "none" {
-			need(at+".priv_secret", u.PrivSecret)
+			pass(at+".priv_secret", u.PrivSecret)
 		}
 	}
 	for i := range c.Devices {
@@ -942,8 +950,20 @@ func (c *Config) loadExternal() error {
 		}
 	}
 	if c.SNMP != nil {
-		for _, s := range c.SNMP.secrets() {
-			need("snmp", s)
+		for _, l := range []struct {
+			at    string
+			comms []string
+			users []SNMPUser
+		}{
+			{"snmp.agent", agentComms(c.SNMP.Agent), agentUsers(c.SNMP.Agent)},
+			{"snmp.traps", trapComms(c.SNMP.Traps), trapUsers(c.SNMP.Traps)},
+		} {
+			for i, name := range l.comms {
+				need(fmt.Sprintf("%s.community_secrets[%d]", l.at, i), name)
+			}
+			for i := range l.users {
+				user(fmt.Sprintf("%s.users[%d]", l.at, i), &l.users[i])
+			}
 		}
 	}
 	need("audit.key_secret", c.Audit.KeySecret)

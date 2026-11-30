@@ -172,3 +172,33 @@ func TestExampleConfigs(t *testing.T) {
 		}
 	}
 }
+
+func TestSNMPSecretsAreCheckedWhereTheyAreNamed(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "secrets.yaml"), []byte("secrets: { short: \"1234567\", long: \"12345678\" }\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, err := Parse([]byte(minimal+`secrets_file: secrets.yaml
+snmp:
+  agent:
+    listen: ["192.168.10.5:161"]
+    community_secrets: [missing]
+    users: [{ name: nms, auth_secret: short, priv_secret: long }]
+`), dir)
+	var ve *ValidationError
+	if !errors.As(err, &ve) {
+		t.Fatalf("want a validation error, got %v", err)
+	}
+	all := strings.Join(ve.Problems, "\n")
+	for _, want := range []string{
+		`snmp.agent.community_secrets[0]: secret "missing" is not in the secrets file`,
+		`snmp.agent.users[0].auth_secret: secret "short" is shorter than 8 characters`,
+	} {
+		if !strings.Contains(all, want) {
+			t.Errorf("missing %q in:\n%s", want, all)
+		}
+	}
+	if strings.Contains(all, "priv_secret") {
+		t.Errorf("an 8-character passphrase is enough:\n%s", all)
+	}
+}
