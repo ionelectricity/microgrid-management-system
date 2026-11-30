@@ -313,8 +313,8 @@ export default function Notifications() {
                       <p>{p.alarmKey}</p>
                       <p className='text-xs text-muted-foreground'>
                         policy {p.policy} · level {p.level} · told{' '}
-                        {p.told.join(', ') || 'no one yet'} · {p.repeats}{' '}
-                        repeats
+                        {(p.told ?? []).join(', ') || 'no one yet'} ·{' '}
+                        {p.repeats} repeats
                       </p>
                     </div>
                     <span className='text-xs text-muted-foreground'>

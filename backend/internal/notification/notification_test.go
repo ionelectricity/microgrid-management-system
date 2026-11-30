@@ -114,6 +114,8 @@ notifications:
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The clock stands at the raise; the tests pass the tick times.
+	r.d.now = func() time.Time { return r.t0 }
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	r.d.startWorkers(ctx)
@@ -139,6 +141,22 @@ func TestNothingIsSentWhenAcknowledgedWithinTheDelay(t *testing.T) {
 	r.d.handle(alarm.Transition{Kind: alarm.TAck, Alarm: acked, Actor: "ana", Time: ackAt})
 	r.d.tick(r.at(40 * time.Second))
 	r.ops.none(t)
+}
+
+func TestWithoutDelayTheFirstMessageGoesOutAtTheRaise(t *testing.T) {
+	r := newRig(t, `    - { id: p, escalation: [{ after: 0s, channels: [ops] }, { after: 10m, channels: [sms] }] }`, nil)
+	r.raise()
+	// No tick: an acknowledgement right after the raise must not stop it.
+	acked := r.alarm
+	ackAt := r.at(200 * time.Millisecond)
+	acked.AckedAt, acked.AckedBy = &ackAt, "ana"
+	r.d.handle(alarm.Transition{Kind: alarm.TAck, Alarm: acked, Actor: "ana", Time: ackAt})
+	if m := r.ops.next(t); m.Event != EventRaise {
+		t.Fatal(m.Event)
+	}
+	r.d.tick(r.at(11 * time.Minute))
+	r.ops.none(t)
+	r.sms.none(t)
 }
 
 func TestEscalationRepeatAndClear(t *testing.T) {

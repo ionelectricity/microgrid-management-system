@@ -2,7 +2,7 @@ import { actionFor, deviceOf, ioPoints } from '@/api/catalog'
 import { useLive, usePoint } from '@/api/live'
 import { useSite, useTimers } from '@/api/queries'
 import type { DeviceHealth, PointMeta } from '@/api/types'
-import { useHasRole } from '@/hooks/use-role'
+import { useRoleCheck } from '@/hooks/use-role'
 import { Badge } from '@/components/ui/badge'
 import {
   Card,
@@ -33,18 +33,12 @@ function State({ k }: { k: string }) {
   )
 }
 
-function OutputRow({
-  m,
-  dev,
-  canCommand,
-}: {
-  m: PointMeta
-  dev?: DeviceHealth
-  canCommand: boolean
-}) {
+function OutputRow({ m, dev }: { m: PointMeta; dev?: DeviceHealth }) {
+  const allows = useRoleCheck()
   const s = usePoint(m.key)
   const on = s?.value === true
   const action = actionFor(dev)
+  const minRole = dev?.actions?.find((a) => a.name === action)?.minRole
   const point = m.key.slice(m.key.indexOf('/') + 1)
   return (
     <TableRow>
@@ -58,7 +52,7 @@ function OutputRow({
           <CommandButton
             size='sm'
             variant='outline'
-            disabled={!canCommand || !s}
+            disabled={!minRole || !allows(minRole) || !s}
             request={{ action, target: dev.id, point, value: !on }}
             title={`${on ? 'Switch off' : 'Switch on'}: ${m.name ?? point}`}
             description={`${dev.name} switches the output ${on ? 'off' : 'on'}.`}
@@ -77,7 +71,6 @@ export function IOTab() {
   const site = useSite()
   const devices = useLive((s) => s.devices)
   const timers = useTimers()
-  const canCommand = useHasRole('operator')
   const { inputs, outputs } = ioPoints(site.data?.points ?? [])
   const byID = new Map(devices.map((d) => [d.id, d]))
   return (
@@ -146,7 +139,6 @@ export function IOTab() {
                     key={m.key}
                     m={m}
                     dev={byID.get(deviceOf(m.key))}
-                    canCommand={canCommand}
                   />
                 ))}
               </TableBody>

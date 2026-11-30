@@ -203,7 +203,10 @@ export default function System() {
             <CardContent className='space-y-2'>
               {s?.snmpAgent ? (
                 <>
-                  <Row label='Agent' value={s.snmpAgent.addrs.join(', ')} />
+                  <Row
+                    label='Agent'
+                    value={(s.snmpAgent.addrs ?? []).join(', ')}
+                  />
                   <Row
                     label='Engine ID'
                     value={
@@ -232,7 +235,7 @@ export default function System() {
               {s?.snmpTraps ? (
                 <Row
                   label='Trap receiver'
-                  value={`${s.snmpTraps.listen.join(', ')} · ${s.snmpTraps.received} traps · ${s.snmpTraps.rules} rules`}
+                  value={`${(s.snmpTraps.listen ?? []).join(', ')} · ${s.snmpTraps.received} traps · ${s.snmpTraps.rules} rules`}
                 />
               ) : (
                 <Row label='Trap receiver' value='off' />

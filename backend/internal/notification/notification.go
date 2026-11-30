@@ -231,6 +231,13 @@ func (d *Dispatcher) handle(t alarm.Transition) {
 		// told again from the first level.
 		tr.alarm, tr.policy, tr.start, tr.shelved = a, p, t.Time, false
 		tr.level, tr.repeats = -1, 0
+		// Without a delay the first level goes out now, not at the next
+		// tick: an acknowledgement a moment later must not cancel it.
+		now := d.now()
+		if t.Time.After(now) {
+			now = t.Time
+		}
+		d.stepLocked(tr, now)
 	case alarm.TEscalate, alarm.TDeescalate:
 		p := d.policyFor(&a)
 		if tr == nil {
@@ -301,40 +308,46 @@ func (d *Dispatcher) tick(now time.Time) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	for _, tr := range d.tracked {
-		if !d.due(tr, now) {
-			continue
-		}
-		p := tr.policy
-		elapsed := now.Sub(tr.start) - p.Delay.D()
-		if elapsed < 0 {
-			continue
-		}
-		escalated := false
-		for lvl := tr.level + 1; lvl < len(p.Escalation); lvl++ {
-			if elapsed < p.Escalation[lvl].After.D() {
-				break
-			}
-			ev := EventRaise
-			if lvl > 0 {
-				ev = EventEscalate
-			}
-			d.sendLocked(tr, ev, p.Escalation[lvl].Channels, lvl, "", now)
-			tr.level, tr.lastSent, escalated = lvl, now, true
-		}
-		if escalated || tr.level < 0 || p.Repeat.D() <= 0 || now.Sub(tr.lastSent) < p.Repeat.D() {
-			continue
-		}
-		if p.MaxRepeats > 0 && tr.repeats >= p.MaxRepeats {
-			continue
-		}
-		var chans []string
-		for lvl := 0; lvl <= tr.level && lvl < len(p.Escalation); lvl++ {
-			chans = append(chans, p.Escalation[lvl].Channels...)
-		}
-		d.sendLocked(tr, EventRepeat, chans, tr.level, "", now)
-		tr.repeats++
-		tr.lastSent = now
+		d.stepLocked(tr, now)
 	}
+}
+
+// stepLocked sends what an alarm is due at now: the escalation levels
+// whose time has come, or a repeat.
+func (d *Dispatcher) stepLocked(tr *tracked, now time.Time) {
+	if !d.due(tr, now) {
+		return
+	}
+	p := tr.policy
+	elapsed := now.Sub(tr.start) - p.Delay.D()
+	if elapsed < 0 {
+		return
+	}
+	escalated := false
+	for lvl := tr.level + 1; lvl < len(p.Escalation); lvl++ {
+		if elapsed < p.Escalation[lvl].After.D() {
+			break
+		}
+		ev := EventRaise
+		if lvl > 0 {
+			ev = EventEscalate
+		}
+		d.sendLocked(tr, ev, p.Escalation[lvl].Channels, lvl, "", now)
+		tr.level, tr.lastSent, escalated = lvl, now, true
+	}
+	if escalated || tr.level < 0 || p.Repeat.D() <= 0 || now.Sub(tr.lastSent) < p.Repeat.D() {
+		return
+	}
+	if p.MaxRepeats > 0 && tr.repeats >= p.MaxRepeats {
+		return
+	}
+	var chans []string
+	for lvl := 0; lvl <= tr.level && lvl < len(p.Escalation); lvl++ {
+		chans = append(chans, p.Escalation[lvl].Channels...)
+	}
+	d.sendLocked(tr, EventRepeat, chans, tr.level, "", now)
+	tr.repeats++
+	tr.lastSent = now
 }
 
 // sendLocked queues a message to channels, once each.
@@ -565,7 +578,7 @@ func (d *Dispatcher) Pending() []Pending {
 	now := d.now()
 	out := []Pending{}
 	for k, tr := range d.tracked {
-		p := Pending{AlarmKey: k, Level: tr.level + 1, Told: slices.Clone(tr.told), Repeats: tr.repeats}
+		p := Pending{AlarmKey: k, Level: tr.level + 1, Told: append([]string{}, tr.told...), Repeats: tr.repeats}
 		if tr.policy != nil {
 			p.Policy = tr.policy.ID
 		}
