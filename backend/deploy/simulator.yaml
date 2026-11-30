@@ -272,6 +272,26 @@ circuits:
     max_power: 7.4
     loads: [{ device: carport }]
 
+# A drawing of the simulated site with live markers, in the SVG's
+# viewBox coordinates.
+floorplans:
+  - id: site
+    name: Site plan
+    image: floorplans/demo-site.svg
+    width: 1200
+    height: 700
+    markers:
+      - { x: 300, y: 125, label: Zone 1 hot aisle, points: [sim-room/zone1.hot.temperature, sim-room/zone1.hot.humidity] }
+      - { x: 300, y: 230, label: Zone 1 cold aisle, points: [sim-room/zone1.cold.temperature, sim-room/zone1.cold.humidity, sim-room/zone1.diff_pressure] }
+      - { x: 540, y: 330, label: Zone 1 floor, points: [sim-room/zone1.leak, sim-room/zone1.smoke] }
+      - { x: 300, y: 460, label: Zone 2 cold aisle, points: [sim-room/zone2.cold.temperature, sim-room/zone2.cold.humidity, sim-room/zone2.diff_pressure] }
+      - { x: 300, y: 565, label: Zone 2 hot aisle, points: [sim-room/zone2.hot.temperature, sim-room/zone2.hot.humidity] }
+      - { x: 620, y: 505, label: Room 1 door, points: [sim-room/zone1.door] }
+      - { x: 700, y: 145, label: DC bus, device: sim-dc, points: [sim-dc/bus.voltage, sim-dc/bus.insulation, sim-dc/bus.leakage] }
+      - { x: 785, y: 145, label: Battery, points: [sim-dc/battery.soc, sim-dc/battery.power] }
+      - { x: 740, y: 300, label: UPS, points: [sim-room/ups.output.load, sim-room/ups.battery.charge, sim-room/ups.output.source] }
+      - { x: 1030, y: 150, label: Carport charger, device: carport, points: [carport/c1.status, carport/c1.power, carport/c1.limit] }
+
 # High ports, so the demo runs without CAP_NET_BIND_SERVICE.
 snmp:
   agent:

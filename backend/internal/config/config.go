@@ -60,6 +60,8 @@ type Config struct {
 	OCPP *OCPP `yaml:"ocpp"`
 	// Circuits cap the charge points and loadpoints under their ratings.
 	Circuits []Circuit `yaml:"circuits"`
+	// FloorPlans are drawings with live markers.
+	FloorPlans []FloorPlan `yaml:"floorplans"`
 	// SecretsFile holds device passcodes and the first administrator's
 	// password. It lives outside the repository, readable only by the
 	// service user.
@@ -663,6 +665,7 @@ func (c *Config) validate(v *validator) {
 		}
 	}
 	validateCircuits(v, c)
+	validateFloorPlans(v, c)
 	if c.Tariffs != nil {
 		c.Tariffs.validate(v, c)
 	}
@@ -967,6 +970,7 @@ func (c *Config) loadExternal() error {
 		}
 		d.Modbus.RegisterMap = m
 	}
+	c.loadFloorPlans(v)
 	if c.SecretsFile != "" {
 		s, err := LoadSecrets(c.Resolve(c.SecretsFile))
 		if err != nil {
