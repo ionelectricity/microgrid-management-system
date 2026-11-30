@@ -8,6 +8,7 @@ import (
 	"math"
 	"net"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -105,7 +106,7 @@ func (c *ChargePoint) Points() []model.PointMeta {
 
 // Actions implements adapter.Adapter.
 func (c *ChargePoint) Actions() []adapter.Action {
-	return []adapter.Action{{Name: ActionInject, MinRole: "maintenance", Description: "Act out the vehicle or the station: plug_in, unplug, swipe_card, fault, clear_fault."}}
+	return []adapter.Action{{Name: ActionInject, MinRole: "maintenance", Description: "Act out the vehicle or the station: " + strings.Join(chargePointIncidents, ", ") + "."}}
 }
 
 // Connect connects to the central system, as the station.
@@ -372,7 +373,7 @@ func (c *ChargePoint) Execute(_ context.Context, cmd adapter.Command) (adapter.R
 		c.mu.Unlock()
 		c.sendStatus(1)
 	default:
-		return adapter.Result{}, &adapter.InvalidError{Reason: "use one of plug_in, unplug, swipe_card, fault, clear_fault"}
+		return adapter.Result{}, &adapter.InvalidError{Reason: "use one of " + strings.Join(chargePointIncidents, ", ")}
 	}
 	return adapter.Result{Message: "simulated: " + cmd.Value.Text()}, nil
 }
