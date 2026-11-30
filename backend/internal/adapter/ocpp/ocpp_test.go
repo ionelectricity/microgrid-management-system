@@ -246,7 +246,8 @@ func TestChargingSession(t *testing.T) {
 		v = values(s)
 		return err == nil && v["c1.status"].Text() == "Preparing"
 	})
-	if !v["c1.connected"].IsTrue() || v["c1.charging"].IsTrue() || v["model"].Text() != "ACME 22" || v["c1.power"] != model.Number(0) {
+	if !v["c1.connected"].IsTrue() || v["c1.charging"].IsTrue() || v["model"].Text() != "ACME 22" || v["c1.power"] != model.Number(0) ||
+		v["min_current"] != model.Number(6) || v["max_current"] != model.Number(16) {
 		t.Fatalf("points %v", v)
 	}
 

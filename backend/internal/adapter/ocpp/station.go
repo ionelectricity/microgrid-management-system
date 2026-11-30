@@ -297,6 +297,8 @@ func (st *Station) Points() []model.PointMeta {
 		text("status", "Station status"), text("error", "Station error"),
 		text("vendor", "Vendor"), text("model", "Model"), text("firmware", "Firmware"), text("firmware_status", "Firmware update"),
 		num("last_message_age", "Seconds since the last message", "s"),
+		num("min_current", "Lowest current limit", "A"),
+		num("max_current", "Highest current limit", "A"),
 	}
 	for n := 1; n <= len(st.conns); n++ {
 		p := connPrefix(n)
@@ -384,6 +386,8 @@ func (st *Station) Poll(context.Context) ([]model.Sample, error) {
 	put("firmware", model.String(st.firmware))
 	put("firmware_status", model.String(st.fwStatus))
 	put("last_message_age", model.Number(math.Round(now.Sub(st.lastMsg).Seconds())))
+	put("min_current", model.Number(st.oc.MinCurrent))
+	put("max_current", model.Number(st.oc.MaxCurrent))
 	zero := 0.0
 	for i, cn := range st.conns {
 		p := connPrefix(i + 1)
