@@ -42,3 +42,17 @@ export function historyCsvUrl(points: string[], from: string) {
   const q = new URLSearchParams({ points: points.join(','), from })
   return `/api/v1/history.csv?${q.toString()}`
 }
+
+// The URL of the energy CSV for a range.
+export function energyCsvUrl(p: { from: string; to: string; step: string }) {
+  return `/api/v1/energy.csv?${new URLSearchParams(p).toString()}`
+}
+
+// The URL of the site report for a period.
+export function reportUrl(from: Date, to: Date) {
+  const q = new URLSearchParams({
+    from: from.toISOString(),
+    to: to.toISOString(),
+  })
+  return `/api/v1/reports/site.pdf?${q.toString()}`
+}

@@ -12,10 +12,23 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 
 const accepted = ['sent', 'confirmed']
+
+// ValueInput asks for the command's value, a number within bounds.
+interface ValueInput {
+  label: string
+  initial?: number
+  min: number
+  max: number
+  step?: number
+  unit?: string
+  // allow accepts a value outside min-max, such as 0 to pause.
+  allow?: number[]
+}
 
 interface Props extends Omit<ButtonProps, 'onClick'> {
   request: CommandRequest
@@ -23,6 +36,7 @@ interface Props extends Omit<ButtonProps, 'onClick'> {
   description: string
   confirmText?: string
   destructive?: boolean
+  input?: ValueInput
 }
 
 // CommandButton asks for confirmation and an optional reason, then sends a
@@ -34,17 +48,31 @@ export function CommandButton({
   description,
   confirmText,
   destructive,
+  input,
   children,
   ...button
 }: Props) {
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
+  const [text, setText] = useState('')
   const command = useCommand()
+  const value = text.trim() === '' ? NaN : Number(text)
+  const valueOK =
+    !input ||
+    (Number.isFinite(value) &&
+      ((value >= input.min && value <= input.max) ||
+        (input.allow ?? []).includes(value)))
+
+  function show() {
+    setText(input?.initial !== undefined ? String(input.initial) : '')
+    setOpen(true)
+  }
 
   async function send() {
     try {
       const rec = await command.mutateAsync({
         ...request,
+        ...(input ? { value } : {}),
         reason: reason || undefined,
       })
       toast({
@@ -70,7 +98,7 @@ export function CommandButton({
 
   return (
     <>
-      <Button {...button} onClick={() => setOpen(true)}>
+      <Button {...button} onClick={show}>
         {children}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
@@ -79,6 +107,32 @@ export function CommandButton({
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription>{description}</DialogDescription>
           </DialogHeader>
+          {input && (
+            <div className='space-y-2'>
+              <Label htmlFor='command-value'>
+                {input.label}
+                {input.unit ? ` (${input.unit})` : ''}
+              </Label>
+              <Input
+                id='command-value'
+                type='number'
+                inputMode='decimal'
+                min={input.min}
+                max={input.max}
+                step={input.step ?? 'any'}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                aria-invalid={!valueOK}
+              />
+              <p className='text-xs text-muted-foreground'>
+                {input.min} to {input.max}
+                {input.unit ? ` ${input.unit}` : ''}
+                {(input.allow ?? []).length > 0
+                  ? `, or ${(input.allow ?? []).join(', ')}`
+                  : ''}
+              </p>
+            </div>
+          )}
           <div className='space-y-2'>
             <Label htmlFor='command-reason'>
               Reason (optional, kept in the command log)
@@ -100,7 +154,7 @@ export function CommandButton({
             <Button
               variant={destructive ? 'destructive' : 'default'}
               onClick={() => void send()}
-              disabled={command.isPending}
+              disabled={command.isPending || !valueOK}
             >
               {confirmText ?? 'Send'}
             </Button>

@@ -358,3 +358,176 @@ export interface JournalEvent {
   message: string
   hash?: string
 }
+
+// Energy accounting in 15-minute slots (GET /energy).
+export type EnergyStep = '15m' | '1h' | '1d' | '1mo'
+
+export interface EnergyMeter {
+  id: string
+  name: string
+  group: string
+  device?: string
+  power?: string
+  energy?: string
+  returnEnergy?: string
+  auto?: boolean
+  active: boolean
+}
+
+export interface EnergyBucket {
+  ts: number
+  energy: number
+  returnEnergy: number
+  cost?: number
+  priced?: number
+  slots: number
+  expected: number
+  partial?: boolean
+  recovered?: boolean
+  live?: boolean
+}
+
+export interface EnergySeries {
+  meter: EnergyMeter
+  buckets: EnergyBucket[]
+  energy: number
+  returnEnergy: number
+  cost?: number
+}
+
+export interface EnergyTotal {
+  energy: number
+  returnEnergy: number
+  cost?: number
+}
+
+export interface EnergyResult {
+  from: string
+  to: string
+  step: EnergyStep
+  series: EnergySeries[]
+  groups: Record<string, EnergyTotal | undefined>
+  currency?: string
+}
+
+// Tariffs and the plans that run loads in their cheapest slots.
+export interface Rate {
+  start: string
+  end: string
+  value: number
+}
+
+export interface TariffStatus {
+  kind: 'grid' | 'feedin'
+  source: 'fixed' | 'periods' | 'evcc'
+  device?: string
+  now?: number
+  period?: string
+  rates: Rate[]
+  updated?: string
+  error?: string
+}
+
+export interface TariffsInfo {
+  currency?: string
+  tariffs: TariffStatus[]
+}
+
+export interface PlanStatus {
+  id: string
+  name: string
+  tariff: 'grid' | 'feedin'
+  prefer: 'cheapest' | 'dearest'
+  duration: string
+  by: string
+  days: string[]
+  window: string
+  continuous?: boolean
+  role: string
+  disabled?: boolean
+  start: string
+  stop?: string
+  target?: string
+  windowStart?: string
+  ranSeconds: number
+  active: boolean
+  plan: Rate[]
+  preview?: boolean
+  averagePrice?: number
+  last?: { at: string; action: string; status: string; message?: string }
+}
+
+// Circuits: ratings that cap the charge points and loadpoints under them.
+export interface CircuitLoad {
+  device: string
+  connector?: number
+  loadpoint?: number
+  maxCurrent: number
+  limit: number
+  sent?: number
+  error?: string
+}
+
+export interface CircuitStatus {
+  id: string
+  name: string
+  parent?: string
+  ratedPower?: number
+  ratedCurrent?: number
+  maxPower?: number
+  maxCurrent?: number
+  metered: boolean
+  loads: CircuitLoad[]
+}
+
+// Floor plans with live markers.
+export interface FloorMarker {
+  x: number
+  y: number
+  label?: string
+  points: string[]
+  device?: string
+}
+
+export interface FloorPlan {
+  id: string
+  name: string
+  width: number
+  height: number
+  image: string
+  markers: FloorMarker[]
+}
+
+// Site reports: on demand, scheduled and archived.
+export interface ReportRun {
+  period: string
+  from: string
+  to: string
+  at: string
+  file?: string
+  bytes: number
+  sent?: string[]
+  error?: string
+}
+
+export interface ReportSchedule {
+  id: string
+  name: string
+  period: 'day' | 'week' | 'month'
+  at: string
+  channels: string[]
+  next: string
+  last?: ReportRun
+  lastPeriod?: string
+}
+
+export interface ReportFile {
+  name: string
+  bytes: number
+  modified: string
+}
+
+export interface ReportsInfo {
+  schedules: ReportSchedule[]
+  archive: ReportFile[]
+}

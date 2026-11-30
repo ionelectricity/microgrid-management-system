@@ -4,15 +4,23 @@ import type {
   Alarm,
   AuditHead,
   AuditVerification,
+  CircuitStatus,
   CommandRecord,
   CommandRequest,
+  EnergyResult,
+  EnergyStep,
   EnvView,
+  FloorPlan,
   JournalEvent,
   NotificationRecord,
   NotificationStatus,
+  PlanStatus,
+  ReportRun,
+  ReportsInfo,
   Series,
   SiteInfo,
   SystemStatus,
+  TariffsInfo,
   TimerStatus,
 } from './types'
 
@@ -152,5 +160,95 @@ export function useCommand() {
       (await api.post<CommandRecord>('/commands', { ...req, confirm: true }))
         .data,
     onSettled: () => void qc.invalidateQueries({ queryKey: ['events'] }),
+  })
+}
+
+export interface EnergyParams {
+  from: string
+  to: string
+  step: EnergyStep
+}
+
+// The energy of every meter over a range. The slot in progress is part
+// of it, so a range that includes now is refreshed every minute.
+export function useEnergy(p: EnergyParams) {
+  return useQuery({
+    queryKey: ['energy', p],
+    queryFn: async () =>
+      (await api.get<EnergyResult>('/energy', { params: p })).data,
+    refetchInterval: 60 * 1000,
+    placeholderData: (prev) => prev,
+  })
+}
+
+export function useTariffs() {
+  return useQuery({
+    queryKey: ['tariffs'],
+    queryFn: async () =>
+      (await api.get<TariffsInfo>('/tariffs', { params: { to: '+30h' } })).data,
+    refetchInterval: 5 * 60 * 1000,
+  })
+}
+
+export function usePlans() {
+  return useQuery({
+    queryKey: ['plans'],
+    queryFn: async () => (await api.get<PlanStatus[]>('/plans')).data,
+    refetchInterval: 30 * 1000,
+  })
+}
+
+export function useCircuits() {
+  return useQuery({
+    queryKey: ['circuits'],
+    queryFn: async () => (await api.get<CircuitStatus[]>('/circuits')).data,
+    refetchInterval: 10 * 1000,
+  })
+}
+
+// useCircuitLimits lowers a circuit's limits; zero restores its rating.
+export function useCircuitLimits() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (p: {
+      id: string
+      maxPower: number
+      maxCurrent: number
+      reason?: string
+    }) =>
+      (
+        await api.post<CircuitStatus>(`/circuits/${p.id}/limits`, {
+          maxPower: p.maxPower,
+          maxCurrent: p.maxCurrent,
+          reason: p.reason ?? '',
+        })
+      ).data,
+    onSettled: () => void qc.invalidateQueries({ queryKey: ['circuits'] }),
+  })
+}
+
+export function useFloorPlans() {
+  return useQuery({
+    queryKey: ['floorplans'],
+    queryFn: async () => (await api.get<FloorPlan[]>('/floorplans')).data,
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
+export function useReports() {
+  return useQuery({
+    queryKey: ['reports'],
+    queryFn: async () => (await api.get<ReportsInfo>('/reports')).data,
+    refetchInterval: 60 * 1000,
+  })
+}
+
+// useRunReport makes a schedule's latest due report now, and sends it.
+export function useRunReport() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) =>
+      (await api.post<ReportRun>(`/reports/${id}/run`)).data,
+    onSettled: () => void qc.invalidateQueries({ queryKey: ['reports'] }),
   })
 }
