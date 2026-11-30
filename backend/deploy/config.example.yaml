@@ -92,19 +92,29 @@ devices:
       user: { name: dc-ems, auth: sha256, auth_secret: snmp_v3_auth, priv: aes, priv_secret: snmp_v3_priv }
       map: maps/snmp/ups-mib.yaml
 
-  # Deye three-phase hybrid inverter with a Pylontech (48 V) battery; the
-  # battery's BMS data comes through the inverter.
+  # Deye SUN-30K-SG01HP3-EU-BM3 three-phase hybrid inverter (30 kW, battery
+  # input 160-800 V, 50 A per battery input) with a Pylontech Force H3
+  # battery: 6 FH10050 modules and the FC1000 controller, 614.4 V, 30.72 kWh
+  # (29.17 kWh usable), 50 A continuous, 55 A for 15 min. The battery's BMS
+  # data comes through the inverter over CAN. Figures from the Deye
+  # datasheet (2024-08-15) and Pylontech PY240509EN-SD.
   - id: deye
-    name: Deye hybrid inverter
+    name: Deye SUN-30K with Force H3
     driver: modbus
     category: inverter
     modbus:
       url: tcp://192.0.2.50:502 # a Modbus TCP gateway on the inverter's RS-485 port
       unit_id: 1
-      map: maps/deye/deye-hybrid-3p-lv.yaml
-      # The battery mode commands write these; check them against the
-      # battery's datasheet and the site's practice.
-      params: { minsoc: 25, maxsoc: 95, maxacpower: 12000 }
+      # High-voltage battery, inverter firmware 1098 or newer; use
+      # deye-hybrid-3p-hv-pre1098.yaml for older firmware (energies in
+      # tenths of kWh).
+      map: maps/deye/deye-hybrid-3p-hv.yaml
+      # The battery mode commands write these. minsoc and maxsoc are evcc's
+      # examples; set them for the site. The currents are at most 50 A:
+      # the Force H3's continuous rating and the inverter's per-input limit.
+      # 25 A from the grid is about 15 kW at 614 V; choose it so the grid
+      # connection's limit holds.
+      params: { minsoc: 25, maxsoc: 95, maxacpower: 30000, maxdischargecurrent: 50, gridchargecurrent: 25 }
 
   # A SunSpec PV inverter; its models are found when it connects.
   # - id: pv-roof
@@ -169,6 +179,21 @@ alarms:
     point: deye/battery.soc
     low: { warning: 30, critical: 15 }
     deadband: 2
+  # The inverter's own insulation and residual-current monitors: it reports
+  # them as fault codes, not as measured values.
+  - id: deye-dc-insulation
+    name: DC insulation fault (inverter)
+    point: deye/fault.dc_insulation
+    equals: { value: true, severity: critical }
+  - id: deye-dc-leakage
+    name: DC leakage current fault (inverter)
+    point: deye/fault.dc_leakage
+    equals: { value: true, severity: critical }
+  - id: deye-bms-comm
+    name: Battery BMS communication lost
+    point: deye/fault.bms_comm_lost
+    equals: { value: true, severity: critical }
+    delay: 30s
 
 # Times at which alarms are ignored (they do not raise) or silenced (they
 # raise but notify no one).
@@ -251,18 +276,20 @@ sntp:
 audit:
   key_secret: audit_key
 
-# The DC microgrid module. It needs a device that publishes the bus and
-# sector points: the inverter (Modbus TCP, with the vendor's register map)
-# and the sector controllers. Name the quantities in the register maps
-# after the conventions (bus.voltage, bus.insulation, sector1.state, ...)
-# or bind them one by one under points:. See docs/register-maps.md.
+# The DC microgrid module. The Force H3 is the DC bus: it connects straight
+# to the bus, which is the inverter's battery port, so the inverter's
+# battery voltage and current are the bus voltage and current (614 V
+# nominal: band B3 of the 540 V column). battery.soc, battery.power,
+# pv.power and grid.power come from the same device by name. The inverter
+# reports no insulation resistance or residual current values, only fault
+# codes (the alarms above); bind bus.insulation and bus.leakage to an
+# insulation monitor if there is one. The sector controllers' points are
+# bound by name too; see docs/register-maps.md.
 #
 # dcgrid:
 #   variant: 540
 #   bus:
-#     device: inverter
-#     points: { insulation: inverter/insulation_resistance, leakage: inverter/residual_current }
-#   insulation: { warning: 500, critical: 100 }   # kΩ
-#   leakage: { warning: 10, critical: 30 }        # mA
+#     device: deye
+#     points: { voltage: deye/battery.voltage, current: deye/battery.current }
 #   sectors:
 #     - { id: s1, name: Sector 1, device: sector-1, index: 1 }

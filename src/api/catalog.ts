@@ -38,11 +38,17 @@ export function securityPoints(points: PointMeta[]): SecurityPoint[] {
   for (const m of points) {
     if (m.kind !== 'bool' || m.writable) continue
     const q = quantity(m.key).toLowerCase()
+    // Device fault flags (an inverter's "DC leakage current fault") and
+    // UPS or EMS states are not security contacts.
+    if (/^(ups|ems|fault|bms|clock|comm)\./.test(q)) continue
     const name = (m.name ?? '').toLowerCase()
     const word = securityWords.find(
-      (w) => q.split(/[._]/).includes(w) || q.endsWith(w) || name.includes(w)
+      (w) =>
+        q.split(/[._]/).includes(w) ||
+        q.endsWith(w) ||
+        new RegExp(`\\b${w}\\b`).test(name)
     )
-    if (!word || q.startsWith('ups.') || q.startsWith('ems.')) continue
+    if (!word) continue
     const kind: SecurityKind =
       word === 'door' || word === 'leak' || word === 'smoke' || word === 'fire'
         ? word
