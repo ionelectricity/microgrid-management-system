@@ -1,0 +1,72 @@
+package api
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"net/url"
+	"time"
+
+	"github.com/sampaio96/modsecur-ems/backend/internal/energy"
+)
+
+// energyParams are the parameters of an energy query, from a URL or RPC.
+type energyParams struct {
+	From   string   `json:"from"`
+	To     string   `json:"to"`
+	Step   string   `json:"step"`
+	Meters []string `json:"meters"`
+}
+
+func energyParamsOf(q url.Values) energyParams {
+	return energyParams{From: q.Get("from"), To: q.Get("to"), Step: q.Get("step"), Meters: splitList(q.Get("meters"))}
+}
+
+// energyQuery runs a query. The range defaults to today in the site's
+// time, the step to 15 minutes.
+func (srv *Server) energyQuery(ctx context.Context, p energyParams) (*energy.Result, error) {
+	if srv.s.Energy == nil {
+		return nil, errNotFound("energy accounting is not running")
+	}
+	loc := srv.s.Config.Location()
+	now := time.Now()
+	q := energy.Query{Step: p.Step, Meters: p.Meters, Loc: loc}
+	if q.Step == "" {
+		q.Step = "15m"
+	}
+	var err error
+	if q.To, err = parseTime(p.To, now); err != nil {
+		return nil, invalid("to: %v", err)
+	}
+	if q.From, err = parseTime(p.From, energy.Align(now, "1d", loc)); err != nil {
+		return nil, invalid("from: %v", err)
+	}
+	return srv.s.Energy.Query(ctx, q)
+}
+
+func (srv *Server) energyGet(w http.ResponseWriter, r *http.Request) error {
+	res, err := srv.energyQuery(r.Context(), energyParamsOf(r.URL.Query()))
+	if err != nil {
+		return err
+	}
+	return writeJSON(w, http.StatusOK, res)
+}
+
+func (srv *Server) energyCSV(w http.ResponseWriter, r *http.Request) error {
+	res, err := srv.energyQuery(r.Context(), energyParamsOf(r.URL.Query()))
+	if err != nil {
+		return err
+	}
+	loc := srv.s.Config.Location()
+	name := fmt.Sprintf("%s-energy-%s-%s.csv", srv.s.Config.Site.ID, res.Step, res.From.In(loc).Format("20060102T1504"))
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
+	return energy.WriteCSV(w, res, loc)
+}
+
+func (srv *Server) energyMeters(w http.ResponseWriter, _ *http.Request) error {
+	if srv.s.Energy == nil {
+		return writeJSON(w, http.StatusOK, []energy.Meter{})
+	}
+	return writeJSON(w, http.StatusOK, srv.s.Energy.Meters())
+}

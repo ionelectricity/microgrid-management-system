@@ -55,6 +55,9 @@ func (srv *Server) routes() {
 
 	srv.route("GET /api/v1/dc", v, srv.dc)
 	srv.route("GET /api/v1/env", v, srv.env)
+	srv.route("GET /api/v1/energy", v, srv.energyGet)
+	srv.route("GET /api/v1/energy.csv", v, srv.energyCSV)
+	srv.route("GET /api/v1/energy/meters", v, srv.energyMeters)
 
 	srv.route("GET /api/v1/notifications", v, srv.notificationLog)
 	srv.route("GET /api/v1/notifications/status", v, srv.notificationStatus)

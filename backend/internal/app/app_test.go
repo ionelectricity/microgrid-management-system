@@ -387,6 +387,35 @@ func TestIntegration(t *testing.T) {
 		}
 	})
 
+	t.Run("energy meters are found by name and their slot is live", func(t *testing.T) {
+		var res struct {
+			Series []struct {
+				Meter struct {
+					ID     string `json:"id"`
+					Group  string `json:"group"`
+					Active bool   `json:"active"`
+				} `json:"meter"`
+				Buckets []struct {
+					Live bool `json:"live"`
+				} `json:"buckets"`
+			} `json:"series"`
+		}
+		eventually(t, 5*time.Second, "energy", func() bool {
+			if admin.do("GET", "/api/v1/energy?from=-1h&step=15m&meters=dcsim.grid,dcsim.pv,dcsim.battery", nil, &res) != 200 || len(res.Series) != 3 {
+				return false
+			}
+			for _, s := range res.Series {
+				if !s.Meter.Active || len(s.Buckets) == 0 || !s.Buckets[len(s.Buckets)-1].Live {
+					return false
+				}
+			}
+			return res.Series[0].Meter.Group == "grid"
+		})
+		if code := admin.do("GET", "/api/v1/energy?step=2h", nil, nil); code != 422 {
+			t.Fatalf("a bad step gave %d", code)
+		}
+	})
+
 	t.Run("metrics from loopback", func(t *testing.T) {
 		req, _ := http.NewRequest("GET", base+"/metrics", nil)
 		resp, err := admin.http.Do(req)

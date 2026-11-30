@@ -106,6 +106,19 @@ func (srv *Server) rpcMethods() map[string]rpcMethod {
 			return srv.s.Timers.List(), nil
 		}},
 		"devices.list": {v, func(rpcCall) (any, error) { return srv.s.Collector.Health(), nil }},
+		"energy.query": {v, func(c rpcCall) (any, error) {
+			var p energyParams
+			if err := c.bind(&p); err != nil {
+				return nil, err
+			}
+			return srv.energyQuery(c.ctx, p)
+		}},
+		"energy.meters": {v, func(rpcCall) (any, error) {
+			if srv.s.Energy == nil {
+				return []any{}, nil
+			}
+			return srv.s.Energy.Meters(), nil
+		}},
 		"points.get": {v, func(c rpcCall) (any, error) {
 			var p struct {
 				Keys   []string `json:"keys"`

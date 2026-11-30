@@ -23,6 +23,7 @@ import (
 	"github.com/sampaio96/modsecur-ems/backend/internal/config"
 	"github.com/sampaio96/modsecur-ems/backend/internal/db"
 	"github.com/sampaio96/modsecur-ems/backend/internal/dcgrid"
+	"github.com/sampaio96/modsecur-ems/backend/internal/energy"
 	"github.com/sampaio96/modsecur-ems/backend/internal/envmon"
 	"github.com/sampaio96/modsecur-ems/backend/internal/historian"
 	"github.com/sampaio96/modsecur-ems/backend/internal/hub"
@@ -116,6 +117,20 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, version st
 			return !ok || m.Historize
 		},
 	})
+	en, err := energy.New(ctx, energy.Options{Config: &cfg.Energy, DB: d, Log: log, Retention: cfg.Storage.Retention.Energy.D(),
+		Units: func(k model.PointKey) (string, bool) {
+			m, ok := h.Meta(k)
+			return m.Unit, ok && m.Unit != ""
+		},
+		DeviceName: func(id string) string {
+			if dev := cfg.Device(id); dev != nil && dev.Name != "" {
+				return dev.Name
+			}
+			return id
+		}})
+	if err != nil {
+		return nil, fmt.Errorf("energy accounting: %w", err)
+	}
 	nstore := notification.NewStore(d)
 	var disp *notification.Dispatcher
 	self := selfmon.New(cfg, selfmon.Sources{DB: d, Hub: h, Journal: j, Collector: col, HistorianDropped: hist.Dropped,
@@ -239,6 +254,7 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, version st
 	}
 	h.OnPublish(eng.OnSamples)
 	h.OnPublish(hist.Write)
+	h.OnPublish(en.OnSamples)
 
 	authSvc, err := auth.NewService(d, cfg.Auth, j, log)
 	if err != nil {
@@ -276,7 +292,7 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, version st
 	s := &api.Services{Config: cfg, DB: d, Hub: h, Collector: col, Historian: hist, Journal: j, Alarms: eng,
 		Auth: authSvc, Commands: cmds, DC: dc, Env: env, Metrics: reg, Events: events, Version: version,
 		Started: started, TLS: tlsCfg != nil, Notifications: disp, NotificationLog: nstore, Schedules: scheds,
-		SelfMon: self, SNMPAgent: agent, Traps: traps, SNTPServer: sntpSrv, ClockMonitor: clockMon, Timers: timers}
+		SelfMon: self, SNMPAgent: agent, Traps: traps, SNTPServer: sntpSrv, ClockMonitor: clockMon, Timers: timers, Energy: en}
 	a := &App{Services: s, Handler: api.New(s, log).Handler(), Addrs: addrs, log: log, tls: tlsCfg}
 	ok = true
 	return a, nil
@@ -362,6 +378,7 @@ func (a *App) Start() error {
 	a.goRun(func(ctx context.Context) { s.Notifications.Run(ctx) })
 	a.goRun(func(ctx context.Context) { s.SelfMon.Run(ctx) })
 	a.goRun(func(ctx context.Context) { s.Timers.Run(ctx) })
+	a.goRun(func(ctx context.Context) { s.Energy.Run(ctx) })
 	if s.ClockMonitor != nil {
 		a.goRun(func(ctx context.Context) { s.ClockMonitor.Run(ctx) })
 	}

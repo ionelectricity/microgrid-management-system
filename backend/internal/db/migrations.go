@@ -152,6 +152,43 @@ CREATE TABLE notifications (
 CREATE INDEX notifications_ts ON notifications (ts);
 CREATE INDEX notifications_alarm ON notifications (alarm_key, ts);
 `,
+	// 3: energy accounting in 15-minute slots, and tariff prices per slot.
+	`
+-- A meter of the energy accounting. state is its checkpoint (JSON): the
+-- last counter readings and the slot in progress, written with every
+-- stored slot and every minute, so that a restart neither loses the slot
+-- nor counts energy twice.
+CREATE TABLE energy_meters (
+	id    TEXT PRIMARY KEY,
+	grp   TEXT NOT NULL,
+	title TEXT NOT NULL,
+	state TEXT
+);
+
+-- kWh per meter and slot. ts is the slot start in Unix seconds. energy is
+-- the main direction (import, charge, production, consumption),
+-- return_energy the other. partial marks a slot the meter was not
+-- followed for all of, recovered one that also holds energy from before
+-- its start (a counter's increase over a gap or a restart).
+CREATE TABLE energy_slots (
+	meter         TEXT NOT NULL,
+	ts            INTEGER NOT NULL,
+	energy        REAL NOT NULL,
+	return_energy REAL NOT NULL,
+	partial       INTEGER NOT NULL DEFAULT 0,
+	recovered     INTEGER NOT NULL DEFAULT 0,
+	PRIMARY KEY (meter, ts)
+) WITHOUT ROWID;
+CREATE INDEX energy_slots_ts ON energy_slots (ts);
+
+-- The grid tariff in force at each slot, in currency per kWh, so that
+-- costs stay right after the tariff changes.
+CREATE TABLE tariff_slots (
+	ts     INTEGER PRIMARY KEY,
+	grid   REAL,
+	feedin REAL
+) WITHOUT ROWID;
+`,
 }
 
 func migrate(ctx context.Context, w *sql.DB) error {

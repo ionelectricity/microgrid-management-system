@@ -50,6 +50,8 @@ type Config struct {
 	SNTP   *SNTP  `yaml:"sntp"`
 	Audit  Audit  `yaml:"audit"`
 	System System `yaml:"system"`
+	// Energy configures the 15-minute energy accounting.
+	Energy Energy `yaml:"energy"`
 	// SecretsFile holds device passcodes and the first administrator's
 	// password. It lives outside the repository, readable only by the
 	// service user.
@@ -142,6 +144,8 @@ type Retention struct {
 	Minute   Duration `yaml:"minute"`
 	Events   Duration `yaml:"events"`
 	Commands Duration `yaml:"commands"`
+	// Energy keeps the 15-minute energy slots. Default 10 years.
+	Energy Duration `yaml:"energy"`
 }
 
 // Auth configures users, sessions and login throttling.
@@ -398,6 +402,7 @@ func (c *Config) applyDefaults() {
 	setDur(&r.Minute, 365*24*time.Hour)
 	setDur(&r.Events, 2*365*24*time.Hour)
 	setDur(&r.Commands, 2*365*24*time.Hour)
+	setDur(&r.Energy, 10*365*24*time.Hour)
 
 	a := &c.Auth
 	setDur(&a.SessionIdle, 30*time.Minute)
@@ -623,6 +628,7 @@ func (c *Config) validate(v *validator) {
 		c.SNTP.validate(v, c.Server.AllowWildcard)
 	}
 	c.System.validate(v)
+	c.Energy.validate(v)
 	ruleIDs := map[string]bool{}
 	for i := range c.Alarms {
 		path := fmt.Sprintf("alarms[%d]", i)

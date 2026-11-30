@@ -32,6 +32,7 @@ import (
 	"github.com/sampaio96/modsecur-ems/backend/internal/config"
 	"github.com/sampaio96/modsecur-ems/backend/internal/db"
 	"github.com/sampaio96/modsecur-ems/backend/internal/dcgrid"
+	"github.com/sampaio96/modsecur-ems/backend/internal/energy"
 	"github.com/sampaio96/modsecur-ems/backend/internal/envmon"
 	"github.com/sampaio96/modsecur-ems/backend/internal/historian"
 	"github.com/sampaio96/modsecur-ems/backend/internal/hub"
@@ -77,6 +78,7 @@ type Services struct {
 	SNTPServer      *sntp.Server   // nil without sntp.server
 	ClockMonitor    *sntp.Monitor  // nil without sntp.monitor
 	Timers          *timer.Service
+	Energy          *energy.Service
 }
 
 // Server is the HTTP handler.
@@ -243,7 +245,8 @@ func asHTTP(err error) *httpError {
 		return &httpError{http.StatusNotFound, "Not found", err.Error(), 0}
 	case errors.Is(err, auth.ErrExists), errors.Is(err, auth.ErrLastAdmin), errors.Is(err, alarm.ErrNotUnacked):
 		return &httpError{http.StatusConflict, "Conflict", err.Error(), 0}
-	case errors.Is(err, auth.ErrWeakPassword), errors.As(err, &ve), errors.Is(err, alarm.ErrBadDuration), errors.Is(err, historian.ErrRange):
+	case errors.Is(err, auth.ErrWeakPassword), errors.As(err, &ve), errors.Is(err, alarm.ErrBadDuration), errors.Is(err, historian.ErrRange),
+		errors.Is(err, energy.ErrQuery):
 		return &httpError{http.StatusUnprocessableEntity, "Invalid value", err.Error(), 0}
 	case errors.As(err, &mbe):
 		return &httpError{http.StatusRequestEntityTooLarge, "Request too large", err.Error(), 0}
