@@ -264,6 +264,15 @@ type SiteInfo struct {
 	AlarmRules []alarm.Rule        `json:"alarmRules"`
 	Retention  map[string]string   `json:"retention"`
 	Sectors    []map[string]string `json:"sectors,omitempty"`
+	// Apps are the web applications this server serves, for links
+	// between them.
+	Apps []WebApp `json:"apps"`
+}
+
+// WebApp is a served web application.
+type WebApp struct {
+	App  string `json:"app"`
+	Path string `json:"path"`
 }
 
 func (srv *Server) siteInfo() SiteInfo {
@@ -282,6 +291,10 @@ func (srv *Server) siteInfo() SiteInfo {
 			"timers": len(srv.s.Config.Timers) > 0, "alarmSchedules": len(srv.s.Config.AlarmSchedules) > 0},
 		Simulated: sim, Roles: auth.Roles, Devices: devs, Points: srv.s.Hub.AllMeta(), AlarmRules: srv.s.Alarms.Rules(),
 		Retention: map[string]string{"raw": ret.Raw.String(), "minute": ret.Minute.String(), "events": ret.Events.String()},
+		Apps:      []WebApp{},
+	}
+	for _, m := range srv.s.Config.Server.Web {
+		info.Apps = append(info.Apps, WebApp{App: m.AppName(), Path: m.Path})
 	}
 	if srv.s.Config.DCGrid != nil {
 		for _, s := range srv.s.Config.DCGrid.Sectors {

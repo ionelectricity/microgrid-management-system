@@ -149,6 +149,9 @@ export interface SiteInfo {
   simulated: boolean
   points: PointMeta[]
   alarmRules: AlarmRule[]
+  // apps are the web applications the backend serves, such as
+  // { app: 'dc-microgrid', path: '/dc-microgrid/' }.
+  apps?: { app: string; path: string }[]
 }
 
 interface Info {

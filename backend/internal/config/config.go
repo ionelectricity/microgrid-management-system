@@ -112,6 +112,22 @@ type TLS struct {
 type WebMount struct {
 	Path string `yaml:"path"`
 	Dir  string `yaml:"dir"`
+	// App names the application, so that the apps can link to each
+	// other: data-centers (this repository's app) or dc-microgrid.
+	// Default: the last element of Path.
+	App string `yaml:"app"`
+}
+
+// AppName returns App, or the last element of Path ("" for /).
+func (m WebMount) AppName() string {
+	if m.App != "" {
+		return m.App
+	}
+	p := strings.Trim(m.Path, "/")
+	if i := strings.LastIndex(p, "/"); i >= 0 {
+		p = p[i+1:]
+	}
+	return p
 }
 
 // Storage configures the SQLite database.

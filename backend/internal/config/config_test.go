@@ -202,3 +202,14 @@ snmp:
 		t.Errorf("an 8-character passphrase is enough:\n%s", all)
 	}
 }
+
+func TestWebMountAppName(t *testing.T) {
+	for path, want := range map[string]string{"/data-centers/": "data-centers", "/apps/dc-microgrid/": "dc-microgrid", "/": ""} {
+		if got := (WebMount{Path: path}).AppName(); got != want {
+			t.Errorf("%s: %q, want %q", path, got, want)
+		}
+	}
+	if got := (WebMount{Path: "/ui/", App: "dc-microgrid"}).AppName(); got != "dc-microgrid" {
+		t.Errorf("app: %q", got)
+	}
+}

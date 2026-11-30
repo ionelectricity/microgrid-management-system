@@ -194,6 +194,9 @@ function SectorRow({ s, canCommand }: { s: SectorView; canCommand: boolean }) {
 
 function DCPanel({ dc }: { dc: DCView }) {
   const canCommand = useHasRole('operator')
+  // The DC microgrid app, when the backend serves it, has the detailed
+  // view of the bus and the sectors.
+  const microgrid = useSite().data?.apps?.find((a) => a.app === 'dc-microgrid')
   const k = dc.bus.keys
   const volt = usePoint(k.voltage) ?? dc.bus.points.voltage
   const ins = usePoint(k.insulation) ?? dc.bus.points.insulation
@@ -208,7 +211,17 @@ function DCPanel({ dc }: { dc: DCView }) {
   return (
     <Card data-testid='dc-panel'>
       <CardHeader>
-        <CardTitle>DC microgrid</CardTitle>
+        <CardTitle className='flex items-center justify-between gap-2'>
+          DC microgrid
+          {microgrid && (
+            <a
+              href={microgrid.path}
+              className='text-sm font-normal text-muted-foreground underline-offset-4 hover:underline'
+            >
+              Open the DC microgrid app
+            </a>
+          )}
+        </CardTitle>
         <CardDescription>
           VDE SPEC 90037, {dc.variant} V column · band{' '}
           {dc.bands[band]?.name ?? '—'} · operating state {op || '—'}{' '}

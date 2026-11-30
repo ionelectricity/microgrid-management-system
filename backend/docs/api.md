@@ -46,7 +46,7 @@ Send the CSRF token in `X-CSRF-Token` on every POST, PATCH and DELETE.
 | `GET /api/v1/audit` | viewer | The audit chain head: `{"id", "hash", "keyed"}` |
 | `GET /api/v1/audit/verify` | maintenance | Recomputes the chain: `{"ok", "checked", "legacy", "startAfter", "firstId", "lastId", "head", "brokenAt", "problem", "keyed", "duration"}` |
 
-`GET /api/v1/site` lists the modules in use (`dcgrid`, `envmon`, `notifications`, `snmpAgent`, `snmpTraps`, `sntpServer`, `sntpMonitor`, `timers`, `alarmSchedules`). Each device has its `category` and `location`, and the commands it takes with their minimum role.
+`GET /api/v1/site` lists the modules in use (`dcgrid`, `envmon`, `notifications`, `snmpAgent`, `snmpTraps`, `sntpServer`, `sntpMonitor`, `timers`, `alarmSchedules`) and the web apps served (`apps`: `[{"app": "dc-microgrid", "path": "/dc-microgrid/"}]`). Each device has its `category` and `location`, and the commands it takes with their minimum role.
 
 `from` and `to` accept RFC 3339, Unix milliseconds, or an offset from now such as `-15m` or `-7d`. Without `step`, history returns raw samples for ranges up to 20 minutes, and about 1000 buckets otherwise.
 

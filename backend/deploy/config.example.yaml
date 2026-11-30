@@ -19,7 +19,9 @@ server:
     # /var/lib/dc-ems/tls. Use "files" with cert_file and key_file for a
     # site certificate.
     mode: self_signed
-  # The built web applications.
+  # The built web applications. Each may name its app (default: the last
+  # part of the path), so that data-centers and dc-microgrid link to each
+  # other.
   web:
     - path: /data-centers/
       dir: /usr/share/dc-ems/web/data-centers

@@ -106,10 +106,11 @@ func TestOperations(t *testing.T) {
 	t.Run("the site keys are camelCase, as in the webhook body", func(t *testing.T) {
 		var s struct {
 			Site map[string]string `json:"site"`
+			Apps []struct{ App, Path string }
 		}
 		c.do("GET", "/api/v1/site", nil, &s)
-		if s.Site["id"] == "" || s.Site["timezone"] == "" {
-			t.Fatalf("%+v", s.Site)
+		if s.Site["id"] == "" || s.Site["timezone"] == "" || s.Apps == nil {
+			t.Fatalf("%+v", s)
 		}
 	})
 
