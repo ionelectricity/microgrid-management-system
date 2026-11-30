@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -15,11 +16,13 @@ import (
 	"io"
 	"log/slog"
 	"mime"
+	"mime/multipart"
 	"mime/quotedprintable"
 	"net"
 	"net/http"
 	"net/mail"
 	"net/smtp"
+	"net/textproto"
 	"net/url"
 	"os"
 	"strings"
@@ -235,13 +238,41 @@ func buildMail(from *mail.Address, to []string, m *Message) []byte {
 	write("Date", m.Time.Format(time.RFC1123Z))
 	write("Message-ID", "<"+hex.EncodeToString(id)+"@"+localName()+">")
 	write("MIME-Version", "1.0")
-	write("Content-Type", "text/plain; charset=utf-8")
-	write("Content-Transfer-Encoding", "quoted-printable")
 	write("Auto-Submitted", "auto-generated")
+	text := func(w io.Writer) {
+		qp := quotedprintable.NewWriter(w)
+		_, _ = qp.Write([]byte(strings.ReplaceAll(m.Body, "\n", "\r\n")))
+		_ = qp.Close()
+	}
+	if len(m.Attachments) == 0 {
+		write("Content-Type", "text/plain; charset=utf-8")
+		write("Content-Transfer-Encoding", "quoted-printable")
+		b.WriteString("\r\n")
+		text(&b)
+		return b.Bytes()
+	}
+	var parts bytes.Buffer
+	mw := multipart.NewWriter(&parts)
+	write("Content-Type", `multipart/mixed; boundary="`+mw.Boundary()+`"`)
 	b.WriteString("\r\n")
-	qp := quotedprintable.NewWriter(&b)
-	_, _ = qp.Write([]byte(strings.ReplaceAll(m.Body, "\n", "\r\n")))
-	_ = qp.Close()
+	pw, _ := mw.CreatePart(textproto.MIMEHeader{"Content-Type": {"text/plain; charset=utf-8"}, "Content-Transfer-Encoding": {"quoted-printable"}})
+	text(pw)
+	for _, a := range m.Attachments {
+		name := mime.QEncoding.Encode("utf-8", a.Name)
+		pw, _ := mw.CreatePart(textproto.MIMEHeader{
+			"Content-Type":              {a.Type + `; name="` + name + `"`},
+			"Content-Disposition":       {`attachment; filename="` + name + `"`},
+			"Content-Transfer-Encoding": {"base64"},
+		})
+		enc := base64.StdEncoding.EncodeToString(a.Data)
+		for len(enc) > 76 {
+			_, _ = io.WriteString(pw, enc[:76]+"\r\n")
+			enc = enc[76:]
+		}
+		_, _ = io.WriteString(pw, enc+"\r\n")
+	}
+	_ = mw.Close()
+	b.Write(parts.Bytes())
 	return b.Bytes()
 }
 

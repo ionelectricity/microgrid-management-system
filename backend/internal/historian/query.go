@@ -2,6 +2,7 @@ package historian
 
 import (
 	"context"
+	"database/sql"
 	"encoding/csv"
 	"errors"
 	"fmt"
@@ -189,6 +190,98 @@ func (h *Historian) buckets(ctx context.Context, query string, step, id, from, t
 		pts = append(pts, p)
 	}
 	return pts, rows.Err()
+}
+
+// Summary is a point's statistics over a range, minute by minute: from the
+// one-minute tier, and the raw samples after the last roll-up.
+type Summary struct {
+	Min, Max, Mean float64
+	Samples        int64
+	// Minutes is the number of minutes with samples; the others were not
+	// recorded (dc-ems stopped, or the point had no usable value).
+	Minutes int64
+	// MinutesAbove counts the minutes whose maximum exceeded the limit
+	// asked for.
+	MinutesAbove int64
+	// Share is, for a 0/1 point such as comm.online, the time it was 1,
+	// in minutes: a whole minute at 1, none at 0, a mixed minute by its
+	// mean.
+	Share float64
+}
+
+const summaryMinutes = `
+	SELECT MIN(vmin), MAX(vmax), TOTAL(vavg * n), TOTAL(n), COUNT(*),
+	       TOTAL(CASE WHEN vmax > ?1 THEN 1 ELSE 0 END),
+	       TOTAL(CASE WHEN vmin >= 1 THEN 1.0 WHEN vmax <= 0 THEN 0.0 ELSE vavg END)
+	FROM samples_1m WHERE point_id = ?2 AND ts >= ?3 AND ts < ?4`
+
+const summaryRaw = `
+	SELECT MIN(mn), MAX(mx), TOTAL(sm), TOTAL(c), COUNT(*),
+	       TOTAL(CASE WHEN mx > ?1 THEN 1 ELSE 0 END),
+	       TOTAL(CASE WHEN mn >= 1 THEN 1.0 WHEN mx <= 0 THEN 0.0 ELSE sm / c END)
+	FROM (SELECT ts - ts % 60000 AS m, MIN(value) AS mn, MAX(value) AS mx, TOTAL(value) AS sm, COUNT(*) AS c
+	      FROM samples_raw WHERE point_id = ?2 AND ts >= ?3 AND ts < ?4 GROUP BY m)`
+
+// Summarize returns a point's statistics over [from, to), and false when
+// it has no samples there. above, if not nil, is the limit MinutesAbove
+// counts.
+func (h *Historian) Summarize(ctx context.Context, k model.PointKey, from, to time.Time, above *float64) (Summary, bool, error) {
+	if !from.Before(to) {
+		return Summary{}, false, ErrRange
+	}
+	ids, err := h.lookupIDs(ctx, []model.PointKey{k})
+	if err != nil {
+		return Summary{}, false, err
+	}
+	id, ok := ids[k]
+	if !ok {
+		return Summary{}, false, nil
+	}
+	mark, err := h.Watermark(ctx)
+	if err != nil {
+		return Summary{}, false, err
+	}
+	limit := math.MaxFloat64
+	if above != nil {
+		limit = *above
+	}
+	f, t, m := db.Millis(from), db.Millis(to), db.Millis(mark)
+	var s Summary
+	var sum, n float64
+	s.Min, s.Max = math.Inf(1), math.Inf(-1)
+	part := func(query string, a, b int64) error {
+		if a >= b {
+			return nil
+		}
+		var lo, hi sql.NullFloat64
+		var ps, pn, minutes, over, share float64
+		if err := h.db.R.QueryRowContext(ctx, query, limit, id, a, b).Scan(&lo, &hi, &ps, &pn, &minutes, &over, &share); err != nil {
+			return err
+		}
+		if !lo.Valid {
+			return nil
+		}
+		s.Min, s.Max = math.Min(s.Min, lo.Float64), math.Max(s.Max, hi.Float64)
+		sum, n = sum+ps, n+pn
+		s.Minutes += int64(minutes)
+		s.MinutesAbove += int64(over)
+		s.Share += share
+		return nil
+	}
+	// The minute tier holds whole minutes up to the watermark; raw
+	// samples after it are grouped by minute here. A range that starts
+	// or ends inside a minute takes that minute from the raw tier.
+	if err := part(summaryMinutes, f, min(m, t)); err != nil {
+		return Summary{}, false, err
+	}
+	if err := part(summaryRaw, max(m, f), t); err != nil {
+		return Summary{}, false, err
+	}
+	if n == 0 {
+		return Summary{}, false, nil
+	}
+	s.Samples, s.Mean = int64(n), sum/n
+	return s, true, nil
 }
 
 // mergeBuckets joins two sorted bucket lists, combining a bucket present in

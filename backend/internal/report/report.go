@@ -400,41 +400,12 @@ func (d *doc) chart(res *energy.Result) {
 	p.SetY(y0 + h + 13)
 }
 
-// stats are a point's minimum, mean and maximum over a period.
-type stats struct {
-	ok             bool
-	lo, mean, hi   float64
-	minutesOver    int
-	overCounted    bool
-	samplesInRange int64
-}
-
-func (d *doc) stats(ctx context.Context, key model.PointKey, from, to time.Time, threshold *float64) (stats, error) {
+// summary is a point's statistics over the period, if it has samples.
+func (d *doc) summary(ctx context.Context, key model.PointKey, from, to time.Time, above *float64) (historian.Summary, bool, error) {
 	if d.src.Historian == nil || key == "" {
-		return stats{}, nil
+		return historian.Summary{}, false, nil
 	}
-	step := to.Sub(from)
-	if threshold != nil && step <= 31*24*time.Hour {
-		step = time.Minute
-	}
-	series, err := d.src.Historian.Query(ctx, historian.Query{Keys: []model.PointKey{key}, From: from, To: to, Step: step})
-	if err != nil || len(series) == 0 || len(series[0].Points) == 0 {
-		return stats{}, err
-	}
-	st := stats{ok: true, lo: math.Inf(1), hi: math.Inf(-1), overCounted: threshold != nil && step == time.Minute}
-	var sum float64
-	for _, pt := range series[0].Points {
-		st.lo, st.hi = min(st.lo, pt.Min), max(st.hi, pt.Max)
-		sum += pt.Avg * float64(pt.N)
-		st.samplesInRange += pt.N
-		if st.overCounted && pt.Max > *threshold {
-			st.minutesOver++
-		}
-	}
-	if st.samplesInRange > 0 {
-		st.mean = sum / float64(st.samplesInRange)
-	}
-	return st, nil
+	return d.src.Historian.Summarize(ctx, key, from, to, above)
 }
 
 func num(f float64) string {
@@ -468,64 +439,74 @@ func (d *doc) environment(ctx context.Context, from, to time.Time) error {
 				continue
 			}
 			th := d.warningAbove(m.key)
-			st, err := d.stats(ctx, model.PointKey(m.key), from, to, th)
+			st, ok, err := d.summary(ctx, model.PointKey(m.key), from, to, th)
 			if err != nil {
 				return err
 			}
-			if !st.ok {
-				rows = append(rows, []string{z.Name, m.what, "no data", "", "", ""})
+			if !ok {
+				rows = append(rows, []string{z.Name, m.what + " " + m.unit, "no data", "", "", ""})
 				continue
 			}
 			over := "—"
-			if st.overCounted {
-				over = fmt.Sprintf("%d min > %s", st.minutesOver, num(*th))
+			if th != nil {
+				over = fmt.Sprintf("%d min > %s", st.MinutesAbove, num(*th))
 			}
-			rows = append(rows, []string{z.Name, m.what + " " + m.unit, num(st.lo), num(st.mean), num(st.hi), over})
+			rows = append(rows, []string{z.Name, m.what + " " + m.unit, num(st.Min), num(st.Mean), num(st.Max), over})
 		}
 	}
 	if env.PUE != nil {
-		st, err := d.stats(ctx, envmon.KeyPUE, from, to, nil)
+		st, ok, err := d.summary(ctx, envmon.KeyPUE, from, to, nil)
 		if err != nil {
 			return err
 		}
-		if st.ok {
-			rows = append(rows, []string{"Site", "PUE", fmt.Sprintf("%.2f", st.lo), fmt.Sprintf("%.2f", st.mean), fmt.Sprintf("%.2f", st.hi), "—"})
+		if ok {
+			rows = append(rows, []string{"Site", "PUE", fmt.Sprintf("%.2f", st.Min), fmt.Sprintf("%.2f", st.Mean), fmt.Sprintf("%.2f", st.Max), "—"})
 		}
 	}
 	d.table([]column{{"Zone", 0.26, "L"}, {"Measure", 0.18, "L"}, {"Min", 0.11, "R"}, {"Mean", 0.11, "R"}, {"Max", 0.11, "R"},
 		{"Over the warning", 0.23, "R"}}, rows)
-	d.note("From the historian's one-minute tier. Over the warning counts the minutes whose maximum passed the warning limit of a " +
-		"high alarm on the point, for periods of up to 31 days.")
+	d.note("From the historian, minute by minute. Over the warning counts the minutes whose highest value passed the warning " +
+		"limit of a high alarm on the point.")
 	return nil
 }
 
 func (d *doc) availability(ctx context.Context, from, to time.Time) error {
 	d.heading("Communication availability")
+	end := to
+	if now := d.src.Now(); now.Before(end) {
+		end = now
+	}
+	minutes := end.Sub(from).Minutes()
 	var rows [][]string
 	for _, dev := range d.src.Config.Devices {
 		if dev.Disabled {
 			continue
 		}
-		st, err := d.stats(ctx, model.Key(dev.ID, collector.QtyOnline), from, to, nil)
-		if err != nil {
-			return err
-		}
 		name := dev.Name
 		if name == "" {
 			name = dev.ID
 		}
-		if !st.ok {
-			rows = append(rows, []string{name, dev.Driver, "no data", ""})
+		if minutes <= 0 {
 			continue
 		}
-		rows = append(rows, []string{name, dev.Driver, fmt.Sprintf("%.2f %%", 100*st.mean), fmt.Sprintf("%d", st.samplesInRange)})
+		st, ok, err := d.summary(ctx, model.Key(dev.ID, collector.QtyOnline), from, end, nil)
+		if err != nil {
+			return err
+		}
+		if !ok || st.Minutes == 0 {
+			rows = append(rows, []string{name, dev.Driver, "no data", "0 %"})
+			continue
+		}
+		rows = append(rows, []string{name, dev.Driver, fmt.Sprintf("%.2f %%", 100*st.Share/float64(st.Minutes)),
+			fmt.Sprintf("%.1f %%", math.Min(100, 100*float64(st.Minutes)/minutes))})
 	}
 	if len(rows) == 0 {
 		d.note("No devices are configured.")
 		return nil
 	}
-	d.table([]column{{"Device", 0.45, "L"}, {"Driver", 0.18, "L"}, {"Answering", 0.17, "R"}, {"Samples", 0.2, "R"}}, rows)
-	d.note("The share of the device's polls that it answered, from its comm.online point in the historian.")
+	d.table([]column{{"Device", 0.45, "L"}, {"Driver", 0.17, "L"}, {"Answering", 0.19, "R"}, {"Recorded", 0.19, "R"}}, rows)
+	d.note("Answering is the share of the recorded minutes in which the device answered its polls, from its comm.online point. " +
+		"Recorded is the share of the period dc-ems was running and recording it.")
 	return nil
 }
 

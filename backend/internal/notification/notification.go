@@ -522,6 +522,25 @@ func (d *Dispatcher) Test(ctx context.Context, channelID, actor string) (Record,
 	return rec, nil
 }
 
+// Report sends a report over channels, as a message with an attachment,
+// through each channel's queue: with its retries, its dry run and the
+// notification log. It returns an error for an unknown channel; delivery
+// failures are in the log.
+func (d *Dispatcher) Report(channelIDs []string, subject, body string, att Attachment) error {
+	now := d.now()
+	for _, id := range channelIDs {
+		if d.channels[id] == nil {
+			return fmt.Errorf("%w: %s", ErrNoChannel, id)
+		}
+	}
+	for _, id := range channelIDs {
+		m := Message{Event: EventReport, Site: d.o.Config.Site, Time: now, Subject: subject, Text: subject, Body: body,
+			Attachments: []Attachment{att}}
+		d.enqueue(d.channels[id], &job{msg: m, rec: Record{Time: now, Event: EventReport, Channel: id, Subject: subject, Body: body}})
+	}
+	return nil
+}
+
 // ChannelInfo describes a channel for the API.
 type ChannelInfo struct {
 	ID         string        `json:"id"`

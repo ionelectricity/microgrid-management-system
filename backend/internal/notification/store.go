@@ -25,6 +25,7 @@ const (
 	EventAck        = "ack"
 	EventClear      = "clear"
 	EventTest       = "test"
+	EventReport     = "report"
 )
 
 // Record is an entry of the notification log: tender item 27 asks to see

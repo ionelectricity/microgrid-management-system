@@ -22,6 +22,16 @@ type Message struct {
 	// Subject is a one-line summary, Text a short form for SMS, Body the
 	// full text.
 	Subject, Text, Body string
+	// Attachments go with an e-mail; other channels send the text only.
+	Attachments []Attachment
+}
+
+// Attachment is a file sent with an e-mail.
+type Attachment struct {
+	// Name is the file name, in ASCII.
+	Name string
+	Type string
+	Data []byte
 }
 
 var eventWords = map[string]string{

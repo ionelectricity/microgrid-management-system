@@ -134,3 +134,55 @@ func TestCSVAndPrune(t *testing.T) {
 		t.Fatalf("raw samples past retention must go: %d left", n)
 	}
 }
+
+func TestSummarize(t *testing.T) {
+	h := newHist(t)
+	ctx := context.Background()
+	start := time.Now().Truncate(time.Hour).Add(-2 * time.Hour)
+	// An hour of a 0/1 point: up, down for 10 minutes from minute 20 (one
+	// sample every 30 s while down, as the collector's back-off gives),
+	// and up again.
+	var batch []model.Sample
+	for s := 0; s < 3600; s++ {
+		at := start.Add(time.Duration(s) * time.Second)
+		down := s >= 20*60 && s < 30*60
+		if down && s%30 != 0 {
+			continue
+		}
+		v := 1.0
+		if down {
+			v = 0
+		}
+		batch = append(batch, model.Sample{Key: "d/comm.online", Value: model.Number(v), Time: at, Quality: model.QualityGood})
+	}
+	h.flush(batch)
+	// A temperature that passes 30 in 7 of its minutes.
+	fill(h, "d/t", start, 3600, func(i int) float64 {
+		if i/60 < 7 {
+			return 31
+		}
+		return 25
+	})
+	// Roll up the first 40 minutes; the rest comes from the raw tier.
+	if err := h.Rollup(ctx, start.Add(40*time.Minute+10*time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	s, ok, err := h.Summarize(ctx, "d/comm.online", start, start.Add(time.Hour), nil)
+	if err != nil || !ok {
+		t.Fatal(ok, err)
+	}
+	if s.Minutes != 60 || s.Share != 50 || s.Min != 0 || s.Max != 1 {
+		t.Fatalf("availability %+v", s)
+	}
+	limit := 30.0
+	s, ok, err = h.Summarize(ctx, "d/t", start, start.Add(time.Hour), &limit)
+	if err != nil || !ok || s.MinutesAbove != 7 || s.Max != 31 || s.Min != 25 || s.Samples != 3600 {
+		t.Fatalf("temperature %+v %v %v", s, ok, err)
+	}
+	if math.Abs(s.Mean-(7*31+53*25)/60.0) > 1e-9 {
+		t.Fatalf("mean %v", s.Mean)
+	}
+	if _, ok, _ := h.Summarize(ctx, "d/none", start, start.Add(time.Hour), nil); ok {
+		t.Fatal("an unknown point has no summary")
+	}
+}

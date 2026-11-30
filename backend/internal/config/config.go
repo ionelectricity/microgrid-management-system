@@ -62,6 +62,8 @@ type Config struct {
 	Circuits []Circuit `yaml:"circuits"`
 	// FloorPlans are drawings with live markers.
 	FloorPlans []FloorPlan `yaml:"floorplans"`
+	// Reports schedules the site report.
+	Reports *Reports `yaml:"reports"`
 	// SecretsFile holds device passcodes and the first administrator's
 	// password. It lives outside the repository, readable only by the
 	// service user.
@@ -666,6 +668,9 @@ func (c *Config) validate(v *validator) {
 	}
 	validateCircuits(v, c)
 	validateFloorPlans(v, c)
+	if c.Reports != nil {
+		c.Reports.validate(v, c)
+	}
 	if c.Tariffs != nil {
 		c.Tariffs.validate(v, c)
 	}

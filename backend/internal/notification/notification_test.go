@@ -2,15 +2,20 @@ package notification
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"io"
 	"log/slog"
+	"mime"
+	"mime/multipart"
 	"net"
 	"net/http"
+	"net/mail"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -442,6 +447,49 @@ notifications:
 	mail := <-got
 	if !strings.Contains(mail, "Subject: =?utf-8?q?") || !strings.Contains(mail, "Line one\r\nLine two") || !strings.Contains(mail, "Auto-Submitted: auto-generated") {
 		t.Fatal(mail)
+	}
+}
+
+func TestEmailAttachment(t *testing.T) {
+	addr, got := fakeSMTP(t)
+	cfg := parse(t, `
+notifications:
+  channels:
+    - id: mail
+      type: email
+      email: { server: "`+addr+`", security: none, from: "dc-ems <ems@example.com>", to: [ops@example.com] }
+`)
+	s, err := NewSender(&cfg.Notifications.Channels[0], cfg, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pdf := []byte("%PDF-1.4\n" + strings.Repeat("x", 200) + "\n%%EOF\n")
+	m := &Message{Time: time.Now(), Subject: "[Test site] site report, November 2026", Body: "Attached.\n",
+		Attachments: []Attachment{{Name: "test-monthly-2026-11.pdf", Type: "application/pdf", Data: pdf}}}
+	if _, err := s.Send(context.Background(), m); err != nil {
+		t.Fatal(err)
+	}
+	raw := <-got
+	msg, err := mail.ReadMessage(strings.NewReader(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	mt, params, err := mime.ParseMediaType(msg.Header.Get("Content-Type"))
+	if err != nil || mt != "multipart/mixed" {
+		t.Fatalf("content type %q %v", msg.Header.Get("Content-Type"), err)
+	}
+	mr := multipart.NewReader(msg.Body, params["boundary"])
+	text, err := mr.NextPart()
+	if err != nil || !strings.HasPrefix(text.Header.Get("Content-Type"), "text/plain") {
+		t.Fatalf("text part %v %v", text, err)
+	}
+	att, err := mr.NextPart()
+	if err != nil || att.FileName() != "test-monthly-2026-11.pdf" {
+		t.Fatalf("attachment %v %v", att, err)
+	}
+	data, err := io.ReadAll(base64.NewDecoder(base64.StdEncoding, att))
+	if err != nil || !bytes.Equal(data, pdf) {
+		t.Fatalf("attachment data %q %v", data, err)
 	}
 }
 
