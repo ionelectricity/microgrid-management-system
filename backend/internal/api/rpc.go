@@ -84,6 +84,27 @@ func (srv *Server) rpcMethods() map[string]rpcMethod {
 			return meResponse{User: c.sess.User, CSRFToken: c.sess.CSRF, ExpiresAt: c.sess.ExpiresAt}, nil
 		}},
 		"site.get":     {v, func(rpcCall) (any, error) { return srv.siteInfo(), nil }},
+		"notifications.status": {v, func(rpcCall) (any, error) {
+			return NotificationStatus{Channels: srv.s.Notifications.Channels(), Policies: srv.s.Notifications.Policies(),
+				Pending: srv.s.Notifications.Pending(), Schedules: srv.s.Schedules.Status(time.Now())}, nil
+		}},
+		"notifications.test": {auth.RoleAdmin, func(c rpcCall) (any, error) {
+			var p struct {
+				Channel string `json:"channel"`
+			}
+			if err := c.bind(&p); err != nil {
+				return nil, err
+			}
+			return srv.s.Notifications.Test(c.ctx, p.Channel, c.sess.User.Username)
+		}},
+		"audit.head":   {v, func(rpcCall) (any, error) { return srv.s.Journal.Head(), nil }},
+		"audit.verify": {auth.RoleMaintenance, func(c rpcCall) (any, error) { return srv.s.Journal.Verify(c.ctx) }},
+		"timers.list": {v, func(rpcCall) (any, error) {
+			if srv.s.Timers == nil {
+				return []any{}, nil
+			}
+			return srv.s.Timers.List(), nil
+		}},
 		"devices.list": {v, func(rpcCall) (any, error) { return srv.s.Collector.Health(), nil }},
 		"points.get": {v, func(c rpcCall) (any, error) {
 			var p struct {

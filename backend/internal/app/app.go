@@ -29,6 +29,12 @@ import (
 	"github.com/sampaio96/modsecur-ems/backend/internal/journal"
 	"github.com/sampaio96/modsecur-ems/backend/internal/metrics"
 	"github.com/sampaio96/modsecur-ems/backend/internal/model"
+	"github.com/sampaio96/modsecur-ems/backend/internal/notification"
+	"github.com/sampaio96/modsecur-ems/backend/internal/schedule"
+	"github.com/sampaio96/modsecur-ems/backend/internal/selfmon"
+	"github.com/sampaio96/modsecur-ems/backend/internal/snmp"
+	"github.com/sampaio96/modsecur-ems/backend/internal/sntp"
+	"github.com/sampaio96/modsecur-ems/backend/internal/timer"
 )
 
 // App is a running instance.
@@ -67,6 +73,12 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, version st
 	reg.GaugeVec("dcems_build_info", "Build information.", "version").With(version).Set(1)
 
 	j := journal.New(d, log)
+	if cfg.Audit.KeySecret != "" {
+		j.SetKey([]byte(cfg.Secret(cfg.Audit.KeySecret)))
+	}
+	if err := j.Init(ctx); err != nil {
+		return nil, fmt.Errorf("audit chain: %w", err)
+	}
 	events := &api.EventFanout{}
 	j.OnEvent(events.Publish)
 	h := hub.New()
@@ -97,6 +109,47 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, version st
 		h.Describe(env.Meta()...)
 	}
 
+	hist := historian.New(d, log, reg, historian.Options{
+		RawRetention: cfg.Storage.Retention.Raw.D(), MinuteRetention: cfg.Storage.Retention.Minute.D(),
+		Historize: func(k model.PointKey) bool {
+			m, ok := h.Meta(k)
+			return !ok || m.Historize
+		},
+	})
+	nstore := notification.NewStore(d)
+	var disp *notification.Dispatcher
+	self := selfmon.New(cfg, selfmon.Sources{DB: d, Hub: h, Journal: j, Collector: col, HistorianDropped: hist.Dropped,
+		FailingChannels: func() []string {
+			if disp == nil {
+				return nil
+			}
+			return disp.Failing()
+		}}, log)
+	h.Describe(self.Meta()...)
+
+	var traps *snmp.Receiver
+	if cfg.SNMP != nil && cfg.SNMP.Traps != nil {
+		if traps, err = snmp.NewReceiver(cfg, h, j, log); err != nil {
+			return nil, err
+		}
+		h.Describe(traps.Meta()...)
+	}
+	var clockMon *sntp.Monitor
+	var sntpSrv *sntp.Server
+	if cfg.SNTP != nil {
+		if cfg.SNTP.Monitor != nil {
+			clockMon = sntp.NewMonitor(cfg.SNTP.Monitor, h, log)
+			h.Describe(clockMon.Meta()...)
+		}
+		if cfg.SNTP.Server != nil {
+			var up func() (sntp.Upstream, bool)
+			if clockMon != nil {
+				up = clockMon.Upstream
+			}
+			sntpSrv = sntp.NewServer(cfg.SNTP.Server, up, log)
+		}
+	}
+
 	rules := alarm.FromConfig(cfg.Alarms)
 	for i := range rules {
 		if m, ok := h.Meta(rules[i].Key); ok {
@@ -105,6 +158,21 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, version st
 	}
 	if dc != nil {
 		rules = append(rules, dc.AlarmRules()...)
+	}
+	rules = append(rules, self.Rules(cfg.Notifications != nil && len(cfg.Notifications.Channels) > 0)...)
+	if clockMon != nil && cfg.System.AlarmsEnabled() {
+		rules = append(rules, clockMon.Rules(cfg.System)...)
+	}
+	if cfg.SNTP != nil && cfg.SNTP.Relays != nil && cfg.SNTP.Relays.CheckEvery != nil && cfg.SNTP.Relays.CheckEvery.D() > 0 {
+		limit := cfg.SNTP.Relays.MaxOffset.D().Seconds()
+		for i := range cfg.Devices {
+			dev := cfg.Devices[i]
+			if dev.Disabled || dev.Driver != config.DriverIonLAN {
+				continue
+			}
+			rules = append(rules, alarm.Rule{ID: "clock-" + dev.ID, Name: dev.Name + " clock", Key: model.Key(dev.ID, "clock.offset_abs"),
+				Unit: "s", Builtin: true, High: &alarm.Limits{Warning: &limit}, Deadband: 0.5, Delay: 2 * time.Minute})
+		}
 	}
 	for i := range cfg.Devices {
 		dev := cfg.Devices[i]
@@ -123,13 +191,30 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, version st
 	if err := eng.Restore(ctx); err != nil {
 		return nil, fmt.Errorf("restore alarms: %w", err)
 	}
-	hist := historian.New(d, log, reg, historian.Options{
-		RawRetention: cfg.Storage.Retention.Raw.D(), MinuteRetention: cfg.Storage.Retention.Minute.D(),
-		Historize: func(k model.PointKey) bool {
-			m, ok := h.Meta(k)
-			return !ok || m.Historize
-		},
-	})
+	scheds, err := schedule.NewAlarmSchedules(cfg.AlarmSchedules, cfg.Location())
+	if err != nil {
+		return nil, err
+	}
+	eng.SetSuppressor(func(r *alarm.Rule, at time.Time) bool { return scheds.Ignored(r.ID, r.Key, at) })
+	senders := map[string]notification.Sender{}
+	if cfg.Notifications != nil {
+		for i := range cfg.Notifications.Channels {
+			ch := &cfg.Notifications.Channels[i]
+			if ch.SNMPTrap != nil {
+				s, err := snmp.NewTrapSender(ch.SNMPTrap, cfg)
+				if err != nil {
+					return nil, fmt.Errorf("notification channel %s: %w", ch.ID, err)
+				}
+				senders[ch.ID] = s
+			}
+		}
+	}
+	disp, err = notification.New(notification.Options{Config: cfg, Store: nstore, Journal: j, Log: log, Metrics: reg,
+		Senders: senders, Silenced: scheds.Silenced, Active: eng.List})
+	if err != nil {
+		return nil, err
+	}
+	eng.OnTransition(disp.OnTransition)
 	// Derived points first, then alarms, then storage.
 	if dc != nil {
 		h.OnPublish(dc.OnSamples)
@@ -152,6 +237,18 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, version st
 		log.Warn("there are no users yet; create one with: dc-ems user add --config <file> --username <name> --role admin")
 	}
 	cmds := command.NewService(d, h, col, dc, j, log, reg, cfg.Poll.CommandTTL.D())
+	timers, err := timer.New(cfg, cmds, d, log)
+	if err != nil {
+		return nil, err
+	}
+	var agent *snmp.Agent
+	if cfg.SNMP != nil && cfg.SNMP.Agent != nil {
+		agent, err = snmp.NewAgent(ctx, snmp.Sources{Config: cfg, Hub: h, Alarms: eng, Journal: j, Version: version,
+			Interval: col.PollInterval}, d, log)
+		if err != nil {
+			return nil, fmt.Errorf("snmp agent: %w", err)
+		}
+	}
 
 	addrs, ips, err := listenAddrs(cfg)
 	if err != nil {
@@ -163,7 +260,8 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, version st
 	}
 	s := &api.Services{Config: cfg, DB: d, Hub: h, Collector: col, Historian: hist, Journal: j, Alarms: eng,
 		Auth: authSvc, Commands: cmds, DC: dc, Env: env, Metrics: reg, Events: events, Version: version,
-		Started: started, TLS: tlsCfg != nil}
+		Started: started, TLS: tlsCfg != nil, Notifications: disp, NotificationLog: nstore, Schedules: scheds,
+		SelfMon: self, SNMPAgent: agent, Traps: traps, SNTPServer: sntpSrv, ClockMonitor: clockMon, Timers: timers}
 	a := &App{Services: s, Handler: api.New(s, log).Handler(), Addrs: addrs, log: log, tls: tlsCfg}
 	ok = true
 	return a, nil
@@ -221,9 +319,37 @@ func (a *App) Start() error {
 	}
 	a.ctx, a.cancel = context.WithCancel(context.Background())
 	s := a.Services
+	if err := s.SelfMon.Begin(a.ctx); err != nil {
+		a.closeListeners()
+		return fmt.Errorf("self-monitoring: %w", err)
+	}
+	if s.SNMPAgent != nil {
+		if err := s.SNMPAgent.Start(a.ctx); err != nil {
+			a.closeListeners()
+			return err
+		}
+	}
+	if s.Traps != nil {
+		if err := s.Traps.Start(a.ctx); err != nil {
+			a.closeListeners()
+			return err
+		}
+	}
+	if s.SNTPServer != nil {
+		if err := s.SNTPServer.Start(a.ctx); err != nil {
+			a.closeListeners()
+			return err
+		}
+	}
 	a.goRun(func(ctx context.Context) { s.Journal.Run(ctx) })
 	a.goRun(func(ctx context.Context) { s.Historian.Run(ctx) })
 	a.goRun(func(ctx context.Context) { s.Collector.Run(ctx) })
+	a.goRun(func(ctx context.Context) { s.Notifications.Run(ctx) })
+	a.goRun(func(ctx context.Context) { s.SelfMon.Run(ctx) })
+	a.goRun(func(ctx context.Context) { s.Timers.Run(ctx) })
+	if s.ClockMonitor != nil {
+		a.goRun(func(ctx context.Context) { s.ClockMonitor.Run(ctx) })
+	}
 	a.goRun(a.housekeeping)
 	a.http = &http.Server{Handler: a.Handler, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute,
 		ErrorLog: slog.NewLogLogger(a.log.Handler(), slog.LevelDebug)}
@@ -296,6 +422,9 @@ func (a *App) housekeeping(ctx context.Context) {
 			if err := s.Alarms.Prune(ctx, now.Add(-r.Events.D())); err != nil {
 				a.log.Warn("alarm pruning failed", "err", err)
 			}
+			if err := s.NotificationLog.Prune(ctx, now.Add(-r.Events.D())); err != nil {
+				a.log.Warn("notification log pruning failed", "err", err)
+			}
 		}
 	}
 }
@@ -324,5 +453,10 @@ func (a *App) Stop(timeout time.Duration) error {
 		a.log.Warn("shutdown timed out; some work may be lost")
 	}
 	a.closeListeners()
+	if a.ctx != nil {
+		ectx, ecancel := context.WithTimeout(context.Background(), 2*time.Second)
+		s.SelfMon.End(ectx)
+		ecancel()
+	}
 	return s.DB.Close()
 }

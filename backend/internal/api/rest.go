@@ -56,6 +56,15 @@ func (srv *Server) routes() {
 	srv.route("GET /api/v1/dc", v, srv.dc)
 	srv.route("GET /api/v1/env", v, srv.env)
 
+	srv.route("GET /api/v1/notifications", v, srv.notificationLog)
+	srv.route("GET /api/v1/notifications/status", v, srv.notificationStatus)
+	srv.route("POST /api/v1/notifications/test", adm, srv.notificationTest)
+	srv.route("GET /api/v1/schedules", v, srv.schedules)
+	srv.route("GET /api/v1/timers", v, srv.timers)
+	srv.route("GET /api/v1/audit", v, srv.auditHead)
+	srv.route("GET /api/v1/audit/verify", auth.RoleMaintenance, srv.auditVerify)
+	srv.route("GET /api/v1/system", v, srv.system)
+
 	srv.route("POST /api/v1/rpc", v, srv.rpcHTTP)
 	srv.mux.HandleFunc("GET /api/v1/ws", srv.ws)
 
@@ -266,7 +275,11 @@ func (srv *Server) siteInfo() SiteInfo {
 	ret := srv.s.Config.Storage.Retention
 	info := SiteInfo{
 		Site: srv.s.Config.Site, Version: srv.s.Version, ServerTime: time.Now().UTC(),
-		Modules:   map[string]bool{"dcgrid": srv.s.DC != nil, "envmon": srv.s.Env != nil},
+		Modules: map[string]bool{"dcgrid": srv.s.DC != nil, "envmon": srv.s.Env != nil,
+			"notifications": srv.s.Config.Notifications != nil && len(srv.s.Config.Notifications.Channels) > 0,
+			"snmpAgent":     srv.s.SNMPAgent != nil, "snmpTraps": srv.s.Traps != nil,
+			"sntpServer": srv.s.SNTPServer != nil, "sntpMonitor": srv.s.ClockMonitor != nil,
+			"timers": len(srv.s.Config.Timers) > 0, "alarmSchedules": len(srv.s.Config.AlarmSchedules) > 0},
 		Simulated: sim, Roles: auth.Roles, Devices: devs, Points: srv.s.Hub.AllMeta(), AlarmRules: srv.s.Alarms.Rules(),
 		Retention: map[string]string{"raw": ret.Raw.String(), "minute": ret.Minute.String(), "events": ret.Events.String()},
 	}
@@ -506,7 +519,7 @@ func (srv *Server) events(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	list, err := srv.s.Journal.List(r.Context(), journal.Filter{From: from, To: to, Kinds: splitList(r.URL.Query().Get("kind")),
-		Source: r.URL.Query().Get("source"), Limit: limit, Before: before})
+		Source: r.URL.Query().Get("source"), Actor: r.URL.Query().Get("actor"), Limit: limit, Before: before})
 	if err != nil {
 		return err
 	}

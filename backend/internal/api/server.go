@@ -37,6 +37,12 @@ import (
 	"github.com/sampaio96/modsecur-ems/backend/internal/hub"
 	"github.com/sampaio96/modsecur-ems/backend/internal/journal"
 	"github.com/sampaio96/modsecur-ems/backend/internal/metrics"
+	"github.com/sampaio96/modsecur-ems/backend/internal/notification"
+	"github.com/sampaio96/modsecur-ems/backend/internal/schedule"
+	"github.com/sampaio96/modsecur-ems/backend/internal/selfmon"
+	"github.com/sampaio96/modsecur-ems/backend/internal/snmp"
+	"github.com/sampaio96/modsecur-ems/backend/internal/sntp"
+	"github.com/sampaio96/modsecur-ems/backend/internal/timer"
 )
 
 // CookieName is the session cookie.
@@ -61,6 +67,16 @@ type Services struct {
 	Started   time.Time
 	// TLS is true when the server terminates TLS itself.
 	TLS bool
+
+	Notifications   *notification.Dispatcher
+	NotificationLog *notification.Store
+	Schedules       *schedule.AlarmSchedules
+	SelfMon         *selfmon.Monitor
+	SNMPAgent       *snmp.Agent    // nil without snmp.agent
+	Traps           *snmp.Receiver // nil without snmp.traps
+	SNTPServer      *sntp.Server   // nil without sntp.server
+	ClockMonitor    *sntp.Monitor  // nil without sntp.monitor
+	Timers          *timer.Service
 }
 
 // Server is the HTTP handler.
@@ -223,7 +239,7 @@ func asHTTP(err error) *httpError {
 		return &httpError{http.StatusTooManyRequests, "Too many attempts", err.Error(), th.RetryAfter}
 	case errors.Is(err, auth.ErrBadCredentials):
 		return &httpError{http.StatusUnauthorized, "Login failed", err.Error(), 0}
-	case errors.Is(err, auth.ErrNotFound), errors.Is(err, alarm.ErrNoAlarm):
+	case errors.Is(err, auth.ErrNotFound), errors.Is(err, alarm.ErrNoAlarm), errors.Is(err, notification.ErrNoChannel):
 		return &httpError{http.StatusNotFound, "Not found", err.Error(), 0}
 	case errors.Is(err, auth.ErrExists), errors.Is(err, auth.ErrLastAdmin), errors.Is(err, alarm.ErrNotUnacked):
 		return &httpError{http.StatusConflict, "Conflict", err.Error(), 0}
