@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -295,9 +296,89 @@ type SNMPDevice struct {
 
 // OIDMap describes the OIDs of one device model, like a register map.
 type OIDMap struct {
-	Model  string     `yaml:"model"`
-	Note   string     `yaml:"note"`
+	Model string `yaml:"model"`
+	Note  string `yaml:"note"`
+	// Source names the MIB the OIDs come from.
+	Source string     `yaml:"source"`
 	Points []OIDPoint `yaml:"points"`
+	// Tables are read row by row: phases, banks, outlets, probes.
+	Tables []OIDTable `yaml:"tables"`
+}
+
+// OIDTable is an SNMP table. Its rows are found when the device connects,
+// by walking one column; every row then gives a point per column.
+type OIDTable struct {
+	// Name says what the rows are, for logs: outlets, phases.
+	Name string `yaml:"name"`
+	// Entry is the table's row OID, such as 1.3.6.1.4.1.318.1.1.26.6.3.1
+	// (rPDU2PhaseStatusEntry).
+	Entry string `yaml:"entry"`
+	// Walk is the column walked to find the rows. It must be readable:
+	// many MIBs make the index columns not-accessible.
+	Walk int `yaml:"walk"`
+	// Where keeps only the rows whose index parts have these values:
+	// {3: 5} keeps the rows whose third index part is 5.
+	Where map[int]int `yaml:"where"`
+	// Label is the OID of a column, of this table or another, whose value
+	// names the row: {label} in point names. LabelIndex lists the index
+	// parts that make its instance; default the whole index.
+	Label      string `yaml:"label"`
+	LabelIndex []int  `yaml:"label_index"`
+	// MaxRows bounds the rows read. Default 128.
+	MaxRows int         `yaml:"max_rows"`
+	Columns []OIDColumn `yaml:"columns"`
+}
+
+// OIDColumn is a column of a table, published once per row.
+type OIDColumn struct {
+	Column int `yaml:"column"`
+	// Quantity and Name are templates: {1}, {2} and so on are the parts of
+	// the row's index, {index} the whole index joined by '_'. Name may
+	// also use {label}.
+	Quantity string `yaml:"quantity"`
+	Name     string `yaml:"name"`
+	Unit     string `yaml:"unit"`
+	// Type, Scale, Offset, States and True are as for a point.
+	Type   string         `yaml:"type"`
+	Scale  float64        `yaml:"scale"`
+	Offset float64        `yaml:"offset"`
+	States map[int]string `yaml:"states"`
+	True   []int          `yaml:"true"`
+	// Where keeps only the rows whose index parts have these values, for
+	// this column.
+	Where map[int]int `yaml:"where"`
+	// Digits is the OID of a column, with the same index, holding the
+	// number of decimal digits of the value: value = raw × scale ÷
+	// 10^digits (Raritan's *SensorDecimalDigits). It is read on connect.
+	Digits string `yaml:"digits"`
+	// Fahrenheit converts the readings from °F to °C when the device
+	// reports them in °F.
+	Fahrenheit *FahrenheitSwitch `yaml:"fahrenheit"`
+	// Invalid and InvalidBelow are as for a point.
+	Invalid      []int64  `yaml:"invalid"`
+	InvalidBelow *float64 `yaml:"invalid_below"`
+	// Require publishes the column for a row only if these objects have
+	// one of the values given, such as a sensor type or a unit; they are
+	// read on connect.
+	Require []OIDRequire `yaml:"require"`
+}
+
+// OIDRequire is an object that must have one of some values.
+type OIDRequire struct {
+	// OID and Index make the instance, as for FahrenheitSwitch.
+	OID    string `yaml:"oid"`
+	Index  []int  `yaml:"index"`
+	Equals []int  `yaml:"equals"`
+}
+
+// FahrenheitSwitch is the object that says a device reports °F.
+type FahrenheitSwitch struct {
+	// OID is the object; Index lists the index parts of the row that make
+	// its instance; none makes it a scalar (.0).
+	OID   string `yaml:"oid"`
+	Index []int  `yaml:"index"`
+	// Value is the value that means Fahrenheit.
+	Value int `yaml:"value"`
 }
 
 // OID point types.
@@ -319,6 +400,15 @@ type OIDPoint struct {
 	// True.
 	States map[int]string `yaml:"states"`
 	True   []int          `yaml:"true"`
+	// Invalid lists raw values that mean "no reading", such as -1 for a
+	// measurement the model does not support; InvalidBelow marks every
+	// raw value below it so. Those readings are bad.
+	Invalid      []int64  `yaml:"invalid"`
+	InvalidBelow *float64 `yaml:"invalid_below"`
+
+	// FromFahrenheit converts the reading to °C; set for table points
+	// whose device reports °F.
+	FromFahrenheit bool `yaml:"-"`
 }
 
 // LoadOIDMap reads and checks an OID map file.
@@ -339,8 +429,8 @@ func LoadOIDMap(path string) (*OIDMap, error) {
 
 func (m *OIDMap) check() error {
 	v := &validator{}
-	if len(m.Points) == 0 {
-		v.add("points", "the map has no points")
+	if len(m.Points) == 0 && len(m.Tables) == 0 {
+		v.add("points", "the map has no points and no tables")
 	}
 	seen := map[string]bool{}
 	for i := range m.Points {
@@ -355,23 +445,140 @@ func (m *OIDMap) check() error {
 		if _, err := ParseOID(p.OID); err != nil {
 			v.add(at+".oid", "%v", err)
 		}
-		if p.Type == "" {
-			p.Type = "number"
+		checkValueType(v, at, &p.Type, &p.Scale, p.States, p.True)
+	}
+	for i := range m.Tables {
+		t := &m.Tables[i]
+		at := fmt.Sprintf("tables[%d]", i)
+		if _, err := ParseOID(t.Entry); err != nil {
+			v.add(at+".entry", "%v", err)
 		}
-		if !oidTypes[p.Type] {
-			v.add(at+".type", "must be number, bool, enum or string")
+		if t.Walk <= 0 {
+			v.add(at+".walk", "is required: a readable column of the table, to find its rows")
 		}
-		if p.Scale == 0 {
-			p.Scale = 1
+		if t.MaxRows == 0 {
+			t.MaxRows = 128
 		}
-		if p.Type == "enum" && len(p.States) == 0 {
-			v.add(at+".states", "an enum needs its states")
+		if t.MaxRows < 1 || t.MaxRows > 1024 {
+			v.add(at+".max_rows", "must be 1-1024")
 		}
-		if p.Type == "bool" && len(p.True) == 0 {
-			v.add(at+".true", "a bool needs the values that mean true")
+		if t.Label != "" {
+			if _, err := ParseOID(t.Label); err != nil {
+				v.add(at+".label", "%v", err)
+			}
+		}
+		checkWhere(v, at+".where", t.Where)
+		if len(t.Columns) == 0 {
+			v.add(at+".columns", "a table needs columns")
+		}
+		for j := range t.Columns {
+			c := &t.Columns[j]
+			cat := fmt.Sprintf("%s.columns[%d]", at, j)
+			if c.Column <= 0 {
+				v.add(cat+".column", "is required: the column number")
+			}
+			if c.Quantity == "" || strings.ContainsAny(c.Quantity, "/ \t") || strings.Contains(c.Quantity, "{label}") {
+				v.add(cat+".quantity", "is required, may not contain '/' or spaces, and may not use {label}")
+			} else if !rowPlaceholder.MatchString(c.Quantity) {
+				v.add(cat+".quantity", "%q needs a row placeholder such as {1} or {index}, or every row gets the same name", c.Quantity)
+			}
+			checkWhere(v, cat+".where", c.Where)
+			if c.Digits != "" {
+				if _, err := ParseOID(c.Digits); err != nil {
+					v.add(cat+".digits", "%v", err)
+				}
+			}
+			if f := c.Fahrenheit; f != nil {
+				if _, err := ParseOID(f.OID); err != nil {
+					v.add(cat+".fahrenheit.oid", "%v", err)
+				}
+			}
+			for k, r := range c.Require {
+				if _, err := ParseOID(r.OID); err != nil {
+					v.add(fmt.Sprintf("%s.require[%d].oid", cat, k), "%v", err)
+				}
+				if len(r.Equals) == 0 {
+					v.add(fmt.Sprintf("%s.require[%d].equals", cat, k), "needs the values to accept")
+				}
+			}
+			checkValueType(v, cat, &c.Type, &c.Scale, c.States, c.True)
 		}
 	}
 	return v.err()
+}
+
+var rowPlaceholder = regexp.MustCompile(`\{([1-9]|index)\}`)
+
+func checkWhere(v *validator, at string, w map[int]int) {
+	for part := range w {
+		if part < 1 || part > 16 {
+			v.add(at, "index part %d does not exist; parts count from 1", part)
+		}
+	}
+}
+
+func checkValueType(v *validator, at string, typ *string, scale *float64, states map[int]string, trueVals []int) {
+	if *typ == "" {
+		*typ = "number"
+	}
+	if !oidTypes[*typ] {
+		v.add(at+".type", "must be number, bool, enum or string")
+	}
+	if *scale == 0 {
+		*scale = 1
+	}
+	if *typ == "enum" && len(states) == 0 {
+		v.add(at+".states", "an enum needs its states")
+	}
+	if *typ == "bool" && len(trueVals) == 0 {
+		v.add(at+".true", "a bool needs the values that mean true")
+	}
+}
+
+// RowValues are the parts of a table row's index.
+type RowValues []uint32
+
+// Expand fills a quantity or name template for a row.
+func (r RowValues) Expand(tmpl, label string) string {
+	parts := make([]string, len(r))
+	for i, p := range r {
+		parts[i] = strconv.FormatUint(uint64(p), 10)
+	}
+	out := strings.ReplaceAll(tmpl, "{index}", strings.Join(parts, "_"))
+	out = strings.ReplaceAll(out, "{label}", label)
+	for i := len(parts); i >= 1; i-- {
+		out = strings.ReplaceAll(out, "{"+strconv.Itoa(i)+"}", parts[i-1])
+	}
+	return out
+}
+
+// Matches reports whether the row passes a where filter.
+func (r RowValues) Matches(where map[int]int) bool {
+	for part, want := range where {
+		if part > len(r) || int64(r[part-1]) != int64(want) {
+			return false
+		}
+	}
+	return true
+}
+
+// Pick returns the instance suffix made of the given index parts (all of
+// them when parts is empty).
+func (r RowValues) Pick(parts []int) string {
+	if len(parts) == 0 {
+		out := make([]string, len(r))
+		for i, p := range r {
+			out[i] = strconv.FormatUint(uint64(p), 10)
+		}
+		return strings.Join(out, ".")
+	}
+	out := make([]string, 0, len(parts))
+	for _, i := range parts {
+		if i >= 1 && i <= len(r) {
+			out = append(out, strconv.FormatUint(uint64(r[i-1]), 10))
+		}
+	}
+	return strings.Join(out, ".")
 }
 
 // Meta returns the point metadata of an OID map for a device.
