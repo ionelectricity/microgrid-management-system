@@ -272,6 +272,14 @@ circuits:
     max_power: 7.4
     loads: [{ device: carport }]
 
+# The site report, every day and every month, kept in var/reports and
+# sent to the duty e-mail channel (a dry run here: it is only logged).
+reports:
+  archive_dir: ../var/reports
+  schedules:
+    - { id: daily, name: Daily site report, period: day, at: "06:00", channels: [duty-email] }
+    - { id: monthly, name: Monthly site report, period: month, at: "07:00", channels: [duty-email] }
+
 # A drawing of the simulated site with live markers, in the SVG's
 # viewBox coordinates.
 floorplans:

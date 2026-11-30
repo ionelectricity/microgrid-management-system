@@ -455,6 +455,33 @@ func TestIntegration(t *testing.T) {
 		}
 	})
 
+	t.Run("the site report as a PDF", func(t *testing.T) {
+		req, _ := http.NewRequest("GET", base+"/api/v1/reports/site.pdf?from=-1h", nil)
+		resp, err := admin.http.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if resp.StatusCode != 200 || resp.Header.Get("Content-Type") != "application/pdf" || !strings.HasPrefix(string(body), "%PDF-1.") ||
+			!strings.Contains(string(body[len(body)-64:]), "%%EOF") || !strings.Contains(resp.Header.Get("Content-Disposition"), "it-report-") {
+			t.Fatalf("report %d %v %.40q", resp.StatusCode, resp.Header, body)
+		}
+		if code := admin.do("GET", "/api/v1/reports/site.pdf?from=-1h&to=-2h", nil, nil); code != 422 {
+			t.Fatalf("a reversed period gave %d", code)
+		}
+		var info struct {
+			Schedules []any `json:"schedules"`
+			Archive   []any `json:"archive"`
+		}
+		if code := admin.do("GET", "/api/v1/reports", nil, &info); code != 200 || info.Schedules == nil || info.Archive == nil {
+			t.Fatalf("reports %d %+v", code, info)
+		}
+		if code := admin.do("GET", "/api/v1/reports/archive/..%2Fsecrets.yaml", nil, nil); code != 404 {
+			t.Fatalf("archive traversal gave %d", code)
+		}
+	})
+
 	t.Run("metrics from loopback", func(t *testing.T) {
 		req, _ := http.NewRequest("GET", base+"/metrics", nil)
 		resp, err := admin.http.Do(req)

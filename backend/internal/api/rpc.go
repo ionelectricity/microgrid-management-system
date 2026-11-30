@@ -122,6 +122,13 @@ func (srv *Server) rpcMethods() map[string]rpcMethod {
 		}},
 		"circuits.list":   {v, func(rpcCall) (any, error) { return srv.s.Circuits.List(), nil }},
 		"floorplans.list": {v, func(rpcCall) (any, error) { return srv.floorPlans(), nil }},
+		"reports.list": {v, func(c rpcCall) (any, error) {
+			files, err := srv.s.Reports.Archive()
+			if err != nil {
+				return nil, err
+			}
+			return map[string]any{"schedules": srv.s.Reports.Schedules(c.ctx), "archive": files}, nil
+		}},
 		"plans.list": {v, func(rpcCall) (any, error) {
 			if srv.s.Plans == nil {
 				return []any{}, nil

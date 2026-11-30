@@ -63,6 +63,10 @@ func (srv *Server) routes() {
 	srv.route("GET /api/v1/circuits", v, srv.circuits)
 	srv.route("GET /api/v1/floorplans", v, srv.listFloorPlans)
 	srv.route("GET /api/v1/floorplans/{id}/image", v, srv.floorPlanImage)
+	srv.route("GET /api/v1/reports", v, srv.reports)
+	srv.route("GET /api/v1/reports/site.pdf", v, srv.sitePDF)
+	srv.route("GET /api/v1/reports/archive/{name}", v, srv.archivedReport)
+	srv.route("POST /api/v1/reports/{id}/run", auth.RoleMaintenance, srv.runReport)
 	srv.route("POST /api/v1/circuits/{id}/limits", op, srv.circuitLimits)
 
 	srv.route("GET /api/v1/notifications", v, srv.notificationLog)

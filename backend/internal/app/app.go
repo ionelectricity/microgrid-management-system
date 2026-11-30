@@ -36,6 +36,7 @@ import (
 	"github.com/sampaio96/modsecur-ems/backend/internal/notification"
 	"github.com/sampaio96/modsecur-ems/backend/internal/plan"
 	"github.com/sampaio96/modsecur-ems/backend/internal/planner"
+	"github.com/sampaio96/modsecur-ems/backend/internal/report"
 	"github.com/sampaio96/modsecur-ems/backend/internal/schedule"
 	"github.com/sampaio96/modsecur-ems/backend/internal/selfmon"
 	"github.com/sampaio96/modsecur-ems/backend/internal/snmp"
@@ -302,6 +303,12 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, version st
 	if err != nil {
 		return nil, err
 	}
+	currency := ""
+	if tariffs != nil {
+		currency = tariffs.Currency()
+	}
+	reports := report.NewService(report.Options{Sources: report.Sources{Config: cfg, Energy: en, Currency: currency, Historian: hist,
+		Alarms: eng, Notifications: nstore, Commands: cmds, Version: version}, DB: d, Send: disp.Report, Journal: j, Log: log})
 	var agent *snmp.Agent
 	if cfg.SNMP != nil && cfg.SNMP.Agent != nil {
 		agent, err = snmp.NewAgent(ctx, snmp.Sources{Config: cfg, Hub: h, Alarms: eng, Journal: j, Version: version,
@@ -323,7 +330,7 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, version st
 		Auth: authSvc, Commands: cmds, DC: dc, Env: env, Metrics: reg, Events: events, Version: version,
 		Started: started, TLS: tlsCfg != nil, Notifications: disp, NotificationLog: nstore, Schedules: scheds,
 		SelfMon: self, SNMPAgent: agent, Traps: traps, SNTPServer: sntpSrv, ClockMonitor: clockMon, Timers: timers, Energy: en,
-		Tariffs: tariffs, Plans: plans, Circuits: circ}
+		Tariffs: tariffs, Plans: plans, Circuits: circ, Reports: reports}
 	a := &App{Services: s, Handler: api.New(s, log).Handler(), Addrs: addrs, log: log, tls: tlsCfg, ocpp: cs}
 	ok = true
 	return a, nil
@@ -425,6 +432,7 @@ func (a *App) Start() error {
 	a.goRun(func(ctx context.Context) { s.Energy.Run(ctx) })
 	a.goRun(func(ctx context.Context) { s.Plans.Run(ctx) })
 	a.goRun(func(ctx context.Context) { s.Circuits.Run(ctx) })
+	a.goRun(func(ctx context.Context) { s.Reports.Run(ctx) })
 	if s.Tariffs != nil {
 		a.goRun(func(ctx context.Context) { s.Tariffs.Run(ctx) })
 	}

@@ -41,6 +41,7 @@ import (
 	"github.com/sampaio96/modsecur-ems/backend/internal/metrics"
 	"github.com/sampaio96/modsecur-ems/backend/internal/notification"
 	"github.com/sampaio96/modsecur-ems/backend/internal/plan"
+	"github.com/sampaio96/modsecur-ems/backend/internal/report"
 	"github.com/sampaio96/modsecur-ems/backend/internal/schedule"
 	"github.com/sampaio96/modsecur-ems/backend/internal/selfmon"
 	"github.com/sampaio96/modsecur-ems/backend/internal/snmp"
@@ -85,6 +86,7 @@ type Services struct {
 	Tariffs         *tariff.Service // nil without tariffs
 	Plans           *plan.Service
 	Circuits        *circuit.Service
+	Reports         *report.Service
 }
 
 // Server is the HTTP handler.
