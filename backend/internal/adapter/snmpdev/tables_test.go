@@ -77,7 +77,7 @@ func TestAPCRackPDU(t *testing.T) {
 	objects := map[string]snmp.Object{
 		"1.3.6.1.4.1.318.1.1.26.11.2.0": integer(345), // 3.45 kW
 		"1.3.6.1.4.1.318.1.1.26.11.3.0": integer(1234),
-		dev + "1.1": integer(1), dev + "3.1": text("Rack A1 PDU"), dev + "4.1": integer(2), dev + "5.1": integer(345),
+		dev + "1.1":                     integer(1), dev + "3.1": text("Rack A1 PDU"), dev + "4.1": integer(2), dev + "5.1": integer(345),
 		dev + "9.1": integer(98765), dev + "16.1": integer(360), dev + "17.1": integer(96),
 		probe + "1.1": integer(1), probe + "3.1": text("Inlet probe"), probe + "5.1": integer(2), probe + "8.1": integer(243),
 		probe + "9.1": integer(4), probe + "10.1": integer(41),
@@ -141,7 +141,7 @@ func TestRaritanPX(t *testing.T) {
 		inM + "2.1.1.5": integer(1), inM + "4.1.1.5": gauge(2300), inC + "7.1.1.5": gauge(0),
 		inM + "2.1.1.4": integer(2), inM + "4.1.1.4": gauge(0), inC + "7.1.1.4": gauge(0),
 		// Outlet 3 is on and draws 0.5 A.
-		outCfg + "3.1.3": text("Switch"),
+		outCfg + "3.1.3":  text("Switch"),
 		outM + "2.1.3.14": integer(1), outM + "3.1.3.14": integer(7),
 		outM + "2.1.3.1": integer(1), outM + "4.1.3.1": gauge(50), outC + "7.1.3.1": gauge(2),
 		// Sensor 1 is a temperature probe set to °F: 77.0 °F is 25 °C.
