@@ -1,10 +1,9 @@
-import { HTMLAttributes, useState } from 'react'
-import { z } from 'zod'
+import { HTMLAttributes, useEffect, useState } from 'react'
 import { AxiosError } from 'axios'
 import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from '@tanstack/react-router'
 import { login } from '@/api/client'
+import { isDemoMode, probeBackendForDemo } from '@/api/demo'
 import { useAuthStore } from '@/stores/authStore'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -21,25 +20,46 @@ import { PasswordInput } from '@/components/password-input'
 
 type UserAuthFormProps = HTMLAttributes<HTMLDivElement>
 
-const formSchema = z.object({
-  username: z.string().min(1, { message: 'Please enter your user name' }),
-  password: z.string().min(1, { message: 'Please enter your password' }),
-})
+interface FormValues {
+  username: string
+  password: string
+}
 
 export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
+  const [demo, setDemo] = useState(() => isDemoMode())
   const navigate = useNavigate()
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  useEffect(() => {
+    void probeBackendForDemo().then((isDemo) => {
+      if (isDemo) setDemo(true)
+    })
+  }, [])
+
+  const form = useForm<FormValues>({
     defaultValues: { username: '', password: '' },
   })
 
-  async function onSubmit(data: z.infer<typeof formSchema>) {
+  async function onSubmit(data: FormValues) {
     setIsLoading(true)
     setError('')
     try {
+      const demoActive = demo || (await probeBackendForDemo())
+      if (demoActive) {
+        setDemo(true)
+      } else {
+        let missing = false
+        if (!data.username.trim()) {
+          form.setError('username', { message: 'Please enter your user name' })
+          missing = true
+        }
+        if (!data.password) {
+          form.setError('password', { message: 'Please enter your password' })
+          missing = true
+        }
+        if (missing) return
+      }
       const session = await login(data.username, data.password)
       useAuthStore.getState().auth.setSession(session)
       navigate({ to: '/dashboard' })
@@ -59,6 +79,12 @@ export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <div className='grid gap-2'>
+            {demo && (
+              <p className='rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-100'>
+                Demo mode: no backend detected. Click Login to enter without
+                credentials.
+              </p>
+            )}
             <FormField
               control={form.control}
               name='username'

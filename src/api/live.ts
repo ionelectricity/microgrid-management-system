@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { isDemoMode, startDemoLive } from './demo'
 import type { Alarm, DCView, DeviceHealth, PointState } from './types'
 
 // Live data from the backend's WebSocket: a snapshot on connect, then
@@ -23,7 +24,7 @@ export const useLive = create<LiveState>()(() => ({
   devices: [],
 }))
 
-type Message =
+export type LiveMessage =
   | {
       type: 'snapshot'
       points: PointState[]
@@ -43,7 +44,7 @@ function byKey(points: PointState[]) {
   return out
 }
 
-function handle(msg: Message) {
+function handle(msg: LiveMessage) {
   switch (msg.type) {
     case 'snapshot':
       useLive.setState({
@@ -73,6 +74,14 @@ function handle(msg: Message) {
 // connectLive opens the live connection and returns a function that closes
 // it. onSessionEnd runs when the server ends the session.
 export function connectLive(onSessionEnd: () => void): () => void {
+  if (isDemoMode()) {
+    useLive.setState({ status: 'open' })
+    const stop = startDemoLive((msg) => handle(msg))
+    return () => {
+      stop()
+      useLive.setState({ status: 'closed' })
+    }
+  }
   let ws: WebSocket | null = null
   let stopped = false
   let attempt = 0
@@ -88,7 +97,7 @@ export function connectLive(onSessionEnd: () => void): () => void {
     }
     ws.onmessage = (ev: MessageEvent<string>) => {
       try {
-        handle(JSON.parse(ev.data) as Message)
+        handle(JSON.parse(ev.data) as LiveMessage)
       } catch {
         // A malformed message is skipped; the next delta repairs the view.
       }

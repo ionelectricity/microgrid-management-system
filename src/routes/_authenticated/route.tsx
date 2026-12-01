@@ -7,6 +7,7 @@ import {
   useNavigate,
 } from '@tanstack/react-router'
 import { fetchSession } from '@/api/client'
+import { isDemoLoggedOut, isDemoMode } from '@/api/demo'
 import { connectLive } from '@/api/live'
 import { useAuthStore } from '@/stores/authStore'
 import { cn } from '@/lib/utils'
@@ -21,6 +22,9 @@ export const Route = createFileRoute('/_authenticated')({
   // Every page below needs a session; the backend says whether there is one.
   beforeLoad: async () => {
     if (useAuthStore.getState().auth.user) return
+    if (isDemoMode() && isDemoLoggedOut()) {
+      throw redirect({ to: '/sign-in' })
+    }
     try {
       useAuthStore.getState().auth.setSession(await fetchSession())
     } catch {
