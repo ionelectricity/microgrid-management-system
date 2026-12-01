@@ -29,14 +29,23 @@ type Relay struct {
 	ConfirmAfter time.Duration
 	// Voltage and Current per channel.
 	Voltage, Current [4]float64
-	srv              *httptest.Server
+	// ClockOffset shifts the relay's clock; Synced is its SNTP state.
+	ClockOffset time.Duration
+	Synced      bool
+	// SNTPServers and TZ are the stored SNTP settings.
+	SNTPServers [3]string
+	TZ          string
+	// SyncRequests counts POST /api/syncClock.
+	SyncRequests int
+	srv          *httptest.Server
 }
 
 // New starts a fake relay over TLS with the given passcode. Channels 1 and
 // 2 form group 1, channels 3 and 4 are groups 2 and 3.
 func New(passcode string) *Relay {
 	r := &Relay{Passcode: passcode, Groups: [4]int{1, 1, 2, 3}, ConfirmAfter: 300 * time.Millisecond,
-		Voltage: [4]float64{231.4, 231.0, 230.9, 231.2}, Current: [4]float64{4.2, 0, 0, 0}}
+		Voltage: [4]float64{231.4, 231.0, 230.9, 231.2}, Current: [4]float64{4.2, 0, 0, 0},
+		SNTPServers: [3]string{"pool.ntp.org", "", ""}, TZ: "WET0WEST,M3.5.0/1,M10.5.0"}
 	r.srv = httptest.NewTLSServer(r)
 	return r
 }
@@ -123,6 +132,36 @@ func (r *Relay) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 		}
 		writeJSON(w, 200, map[string]any{"vrms_pe": 0.5, "m_data": rows,
 			"_meta": map[string]any{"dataState": "fresh", "relayManualState": []int{0, 0, 0, 0}, "fwStatus": "FW_IDLE", "fwVersion": "test"}})
+	case "GET /api/time":
+		// mysntp.c time_get_handler: epoch in milliseconds of whole
+		// seconds, local time, zone abbreviation, sync state.
+		now := time.Now().Add(r.ClockOffset).Truncate(time.Second)
+		writeJSON(w, 200, map[string]any{"epoch": now.UnixMilli(), "iso": now.UTC().Format("2006-01-02 15:04:05"), "tz": "WET", "synced": r.Synced})
+	case "GET /api/sntp/config":
+		writeJSON(w, 200, map[string]any{"servers": r.SNTPServers[:], "tz": r.TZ})
+	case "POST /api/sntp/config":
+		// mysntp.c sntp_config_post_handler.
+		var body map[string]string
+		if err := json.NewDecoder(req.Body).Decode(&body); err != nil {
+			http.Error(w, "Corpo inválido", http.StatusBadRequest)
+			return
+		}
+		if body["server1"] == "" && body["tz"] == "" {
+			http.Error(w, "Pelo menos o server1 é obrigatório", http.StatusBadRequest)
+			return
+		}
+		if body["server1"] != "" {
+			r.SNTPServers = [3]string{body["server1"], body["server2"], body["server3"]}
+		}
+		if body["tz"] != "" {
+			r.TZ = body["tz"]
+		}
+		writeJSON(w, 200, map[string]bool{"saved": true})
+	case "POST /api/syncClock":
+		r.SyncRequests++
+		r.Synced = true
+		r.ClockOffset = 0
+		_, _ = w.Write([]byte("Clock sync started"))
 	case "GET /api/relays":
 		writeJSON(w, 200, r.body())
 	case "POST /api/relays":

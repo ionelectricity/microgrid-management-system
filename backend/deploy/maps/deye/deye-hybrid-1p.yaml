@@ -1,0 +1,81 @@
+# Deye (and Sunsynk) single-phase hybrid inverter.
+#
+# Registers from evcc-io/evcc templates/definition/meter/deye-storage.yaml and deye-string.yaml (MIT), commit 0a9f9f94.
+# 32-bit energies have the low word first. The grid energy bought is split over
+# registers 78 and 80, which are not adjacent, and is not mapped.
+# Signs follow dc-ems: grid positive while importing, battery positive while
+# charging (the inverter reports discharge positive, hence the negative scale).
+model: Deye SUN-*K-SG0*LP1 single-phase hybrid
+source: "evcc-io/evcc templates/definition/meter/deye-storage.yaml and deye-string.yaml (MIT), commit 0a9f9f94"
+word_order: low_first
+points:
+  - quantity: grid.power
+    name: Grid power (import positive)
+    unit: kW
+    register: 40170 # 169
+    type: int16
+    scale: 0.001
+  - quantity: grid.export_energy
+    name: Grid energy sold
+    unit: kWh
+    register: 40082 # 81
+    type: uint32
+    scale: 0.1
+  - quantity: pv.power_1
+    name: PV1 input power
+    unit: kW
+    register: 40187 # 186
+    type: uint16
+    scale: 0.001
+  - quantity: pv.power_2
+    name: PV2 input power
+    unit: kW
+    register: 40188 # 187
+    type: uint16
+    scale: 0.001
+  - quantity: pv.power_3
+    name: PV3 input power
+    unit: kW
+    register: 40189 # 188
+    type: uint16
+    scale: 0.001
+  - quantity: pv.power_4
+    name: PV4 input power
+    unit: kW
+    register: 40190 # 189
+    type: uint16
+    scale: 0.001
+  - quantity: pv.energy
+    name: PV energy
+    unit: kWh
+    register: 40097 # 96
+    type: uint32
+    scale: 0.1
+  - quantity: battery.power
+    name: Battery power (charging positive)
+    unit: kW
+    register: 40191 # 190
+    type: int16
+    scale: -0.001
+  - quantity: battery.soc
+    name: Battery state of charge
+    unit: "%"
+    register: 40185 # 184
+    type: uint16
+  - quantity: battery.discharge_energy
+    name: Battery energy discharged
+    unit: kWh
+    register: 40075 # 74
+    type: uint32
+    scale: 0.1
+  - quantity: battery.charge_energy
+    name: Battery energy charged
+    unit: kWh
+    register: 40073 # 72
+    type: uint32
+    scale: 0.1
+derived:
+  - quantity: pv.power
+    name: PV power
+    unit: kW
+    sum: [pv.power_1, pv.power_2, pv.power_3, pv.power_4]

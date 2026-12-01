@@ -124,6 +124,71 @@ CREATE TABLE sessions (
 );
 CREATE INDEX sessions_user ON sessions (user_id);
 `,
+	// 2: the audit chain over the journal, and the notification log.
+	`
+-- hash is SHA-256 (or HMAC-SHA-256 with the audit key) of the previous
+-- event's hash and this event's content: the journal is a hash chain.
+-- Events written before this migration have no hash.
+ALTER TABLE events ADD COLUMN hash BLOB;
+CREATE INDEX events_actor ON events (actor, ts);
+
+-- Every notification the backend sent, tried to send, or held back.
+CREATE TABLE notifications (
+	id         INTEGER PRIMARY KEY,
+	ts         INTEGER NOT NULL,
+	alarm_key  TEXT NOT NULL DEFAULT '',
+	alarm_id   INTEGER,
+	event      TEXT NOT NULL,
+	policy     TEXT NOT NULL DEFAULT '',
+	level      INTEGER NOT NULL DEFAULT 0,
+	channel    TEXT NOT NULL,
+	recipients TEXT NOT NULL DEFAULT '',
+	subject    TEXT NOT NULL,
+	body       TEXT NOT NULL,
+	status     TEXT NOT NULL,
+	error      TEXT NOT NULL DEFAULT '',
+	attempts   INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX notifications_ts ON notifications (ts);
+CREATE INDEX notifications_alarm ON notifications (alarm_key, ts);
+`,
+	// 3: energy accounting in 15-minute slots, and tariff prices per slot.
+	`
+-- A meter of the energy accounting. state is its checkpoint (JSON): the
+-- last counter readings and the slot in progress, written with every
+-- stored slot and every minute, so that a restart neither loses the slot
+-- nor counts energy twice.
+CREATE TABLE energy_meters (
+	id    TEXT PRIMARY KEY,
+	grp   TEXT NOT NULL,
+	title TEXT NOT NULL,
+	state TEXT
+);
+
+-- kWh per meter and slot. ts is the slot start in Unix seconds. energy is
+-- the main direction (import, charge, production, consumption),
+-- return_energy the other. partial marks a slot the meter was not
+-- followed for all of, recovered one that also holds energy from before
+-- its start (a counter's increase over a gap or a restart).
+CREATE TABLE energy_slots (
+	meter         TEXT NOT NULL,
+	ts            INTEGER NOT NULL,
+	energy        REAL NOT NULL,
+	return_energy REAL NOT NULL,
+	partial       INTEGER NOT NULL DEFAULT 0,
+	recovered     INTEGER NOT NULL DEFAULT 0,
+	PRIMARY KEY (meter, ts)
+) WITHOUT ROWID;
+CREATE INDEX energy_slots_ts ON energy_slots (ts);
+
+-- The grid tariff in force at each slot, in currency per kWh, so that
+-- costs stay right after the tariff changes.
+CREATE TABLE tariff_slots (
+	ts     INTEGER PRIMARY KEY,
+	grid   REAL,
+	feedin REAL
+) WITHOUT ROWID;
+`,
 }
 
 func migrate(ctx context.Context, w *sql.DB) error {

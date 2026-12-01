@@ -19,7 +19,9 @@ server:
     # /var/lib/dc-ems/tls. Use "files" with cert_file and key_file for a
     # site certificate.
     mode: self_signed
-  # The built web applications.
+  # The built web applications. Each may name its app (default: the last
+  # part of the path), so that data-centers and dc-microgrid link to each
+  # other.
   web:
     - path: /data-centers/
       dir: /usr/share/dc-ems/web/data-centers
@@ -76,6 +78,58 @@ devices:
   #   driver: modbus
   #   modbus: { url: rtu:///dev/ttyUSB0, speed: 9600, parity: none, stop_bits: 1, unit_id: 2, map: maps/env-sensor.yaml }
 
+  # UPS read over SNMPv3 with the standard UPS-MIB (RFC 1628).
+  - id: ups-a
+    name: UPS A
+    driver: snmp
+    category: ups
+    location: Power room
+    poll_interval: 5s
+    timeout: 3s
+    snmp:
+      target: 192.0.2.40
+      version: v3
+      user: { name: dc-ems, auth: sha256, auth_secret: snmp_v3_auth, priv: aes, priv_secret: snmp_v3_priv }
+      map: maps/snmp/ups-mib.yaml
+
+  # Deye SUN-30K-SG01HP3-EU-BM3 three-phase hybrid inverter (30 kW, battery
+  # input 160-800 V, 50 A per battery input) with a Pylontech Force H3
+  # battery: 6 FH10050 modules and the FC1000 controller, 614.4 V, 30.72 kWh
+  # (29.17 kWh usable), 50 A continuous, 55 A for 15 min. The battery's BMS
+  # data comes through the inverter over CAN. Figures from the Deye
+  # datasheet (2024-08-15) and Pylontech PY240509EN-SD.
+  - id: deye
+    name: Deye SUN-30K with Force H3
+    driver: modbus
+    category: inverter
+    modbus:
+      url: tcp://192.0.2.50:502 # a Modbus TCP gateway on the inverter's RS-485 port
+      unit_id: 1
+      # High-voltage battery, inverter firmware 1098 or newer; use
+      # deye-hybrid-3p-hv-pre1098.yaml for older firmware (energies in
+      # tenths of kWh).
+      map: maps/deye/deye-hybrid-3p-hv.yaml
+      # The battery mode commands write these. minsoc and maxsoc are evcc's
+      # examples; set them for the site. The currents are at most 50 A:
+      # the Force H3's continuous rating and the inverter's per-input limit.
+      # 25 A from the grid is about 15 kW at 614 V; choose it so the grid
+      # connection's limit holds.
+      params: { minsoc: 25, maxsoc: 95, maxacpower: 30000, maxdischargecurrent: 50, gridchargecurrent: 25 }
+
+  # A SunSpec PV inverter; its models are found when it connects.
+  # - id: pv-roof
+  #   name: Roof PV inverter
+  #   driver: sunspec
+  #   sunspec: { url: tcp://192.0.2.60:502, unit_id: 1 }
+
+  # evcc running the wallboxes; dc-ems reads its state and can change the
+  # charge modes.
+  # - id: evcc
+  #   name: evcc
+  #   driver: evcc
+  #   poll_interval: 2s
+  #   evcc: { url: http://192.0.2.70:7070, token_secret: evcc_token, battery_modes: [normal, holddischarge] }
+
 envmon:
   zones:
     - id: cold-a
@@ -106,19 +160,203 @@ alarms:
     high: { warning: 15 }
     deadband: 0.5
     delay: 60s
+  - id: ups-a-on-battery
+    name: UPS A on battery
+    point: ups-a/ups.output.on_battery
+    equals: { value: true, severity: critical }
+  - id: ups-a-battery-low
+    name: UPS A battery low
+    point: ups-a/ups.battery.low
+    equals: { value: true, severity: critical }
+  - id: ups-a-load
+    name: UPS A load
+    point: ups-a/ups.output.load
+    high: { warning: 80, critical: 95 }
+    deadband: 2
+    delay: 60s
+  - id: battery-soc
+    name: Battery state of charge
+    point: deye/battery.soc
+    low: { warning: 30, critical: 15 }
+    deadband: 2
+  # The inverter's own insulation and residual-current monitors: it reports
+  # them as fault codes, not as measured values.
+  - id: deye-dc-insulation
+    name: DC insulation fault (inverter)
+    point: deye/fault.dc_insulation
+    equals: { value: true, severity: critical }
+  - id: deye-dc-leakage
+    name: DC leakage current fault (inverter)
+    point: deye/fault.dc_leakage
+    equals: { value: true, severity: critical }
+  - id: deye-bms-comm
+    name: Battery BMS communication lost
+    point: deye/fault.bms_comm_lost
+    equals: { value: true, severity: critical }
+    delay: 30s
 
-# The DC microgrid module. It needs a device that publishes the bus and
-# sector points: the inverter (Modbus TCP, with the vendor's register map)
-# and the sector controllers. Name the quantities in the register maps
-# after the conventions (bus.voltage, bus.insulation, sector1.state, ...)
-# or bind them one by one under points:. See docs/register-maps.md.
+# Times at which alarms are ignored (they do not raise) or silenced (they
+# raise but notify no one).
+alarm_schedules:
+  - id: maintenance-ups-a
+    name: UPS A maintenance
+    rules: ["ups-a-*"]
+    effect: silence
+    dates: [{ from: "2026-12-12T08:00", to: "2026-12-12T14:00" }]
+
+notifications:
+  base_url: https://192.0.2.10:8443/data-centers/
+  channels:
+    - id: duty-email
+      type: email
+      # dry_run: true   # during commissioning: log the messages, send nothing
+      email:
+        server: mail.example.net:587
+        security: starttls
+        from: "dc-ems <dc-ems@example.net>"
+        to: [duty@example.net]
+        username: dc-ems@example.net
+        password_secret: smtp_password
+    - id: duty-sms
+      type: sms
+      sms:
+        url: https://192.0.2.80/api/send
+        to: ["+351910000000"]
+        header_secrets: { Authorization: sms_token }
+    - id: nms
+      type: snmp_trap
+      snmp_trap:
+        target: 192.0.2.90:162
+        version: v3
+        user: { name: dc-ems, auth: sha256, auth_secret: snmp_v3_auth, priv: aes, priv_secret: snmp_v3_priv }
+  policies:
+    - id: critical
+      match: { severities: [critical] }
+      delay: 30s # tender item 21: wait before sending
+      repeat: 15m # and repeat while unacknowledged
+      notify_ack: true
+      escalation:
+        - { after: 0s, channels: [duty-email, nms] }
+        - { after: 15m, channels: [duty-sms] }
+    - id: warnings
+      match: { severities: [warning] }
+      delay: 5m
+      escalation:
+        - { after: 0s, channels: [duty-email] }
+
+# Other systems read the EMS over SNMP (tender item 16); UPSs and PDUs
+# send their traps here. Ports below 1024 need CAP_NET_BIND_SERVICE (see
+# dc-ems.service).
+snmp:
+  agent:
+    listen: ["192.0.2.10:161"]
+    users: [{ name: nms, auth: sha256, auth_secret: snmp_v3_auth, priv: aes, priv_secret: snmp_v3_priv }]
+    allow: ["192.0.2.0/24"]
+    contact: NOC, +351 210 000 000
+    location: Plant 1, room 1
+  traps:
+    listen: ["192.0.2.10:162"]
+    community_secrets: [snmp_traps]
+    allow: ["192.0.2.0/24"]
+    rules:
+      - { id: ups-a-trap-on-battery, name: UPS A on battery (trap), oid: 1.3.6.1.2.1.33.2.1, source: 192.0.2.40, hold: 90s }
+
+# Time: serve the plant LAN, check the host clock against the site's NTP
+# server, and give the iON Smart Relays this server and the time zone.
+sntp:
+  server:
+    listen: ["192.0.2.10:123"]
+    allow: ["192.0.2.0/24"]
+  monitor:
+    servers: ["192.0.2.1"]
+    interval: 5m
+  relays:
+    servers: ["192.0.2.10"]
+
+audit:
+  key_secret: audit_key
+
+# The DC microgrid module. The Force H3 is the DC bus: it connects straight
+# to the bus, which is the inverter's battery port, so the inverter's
+# battery voltage and current are the bus voltage and current (614 V
+# nominal: band B3 of the 540 V column). battery.soc, battery.power,
+# pv.power and grid.power come from the same device by name. The inverter
+# reports no insulation resistance or residual current values, only fault
+# codes (the alarms above); bind bus.insulation and bus.leakage to an
+# insulation monitor if there is one. The sector controllers' points are
+# bound by name too; see docs/register-maps.md.
 #
 # dcgrid:
 #   variant: 540
 #   bus:
-#     device: inverter
-#     points: { insulation: inverter/insulation_resistance, leakage: inverter/residual_current }
-#   insulation: { warning: 500, critical: 100 }   # kΩ
-#   leakage: { warning: 10, critical: 30 }        # mA
+#     device: deye
+#     points: { voltage: deye/battery.voltage, current: deye/battery.current }
 #   sectors:
 #     - { id: s1, name: Sector 1, device: sector-1, index: 1 }
+
+# Energy in 15-minute slots (docs/energy.md). The meters are found by
+# point name: deye.grid, deye.pv and deye.battery from the inverter above.
+energy:
+  auto: true
+  # exclude: ["evcc.*"]   # a second device reading the same flows
+
+# The grid and feed-in tariffs. Fill in the contract's prices before
+# enabling: costs are computed from them.
+#
+# tariffs:
+#   currency: EUR
+#   grid:
+#     periods:
+#       - { name: peak, days: [weekdays], from: "09:00", to: "12:00", price: <EUR/kWh> }
+#       - { name: off-peak, from: "22:00", to: "08:00", price: <EUR/kWh> }
+#       - { name: standard, price: <EUR/kWh> }
+#   feedin: { fixed: <EUR/kWh> }
+#
+# A plan: charge the Force H3 from the grid in the cheapest two hours
+# before 07:00 on weekdays (the battery modes are for the maintenance
+# role).
+#
+# plans:
+#   - id: night-charge
+#     name: Night charge in the cheapest slots
+#     by: "07:00"
+#     days: [weekdays]
+#     window: 9h
+#     duration: 2h
+#     role: maintenance
+#     start: { action: battery.mode.charge, target: deye }
+#     stop: { action: battery.mode.normal, target: deye }
+
+# OCPP charge points connect to dc-ems at ws://192.0.2.10:8887/ocpp/<station_id>
+# (docs/drivers.md). Add each as a device with driver ocpp.
+#
+# ocpp:
+#   listen: ["192.0.2.10:8887"]
+#
+# Circuits keep the charge points within the ratings above them. Use the
+# breaker's and the cable's ratings.
+#
+# circuits:
+#   - id: car-park
+#     name: Car park feeder
+#     max_current: <A per phase>
+#     loads: [{ device: carport }]
+
+# A drawing of the room with live markers (docs/floorplans-and-reports.md).
+#
+# floorplans:
+#   - id: room1
+#     name: Room 1
+#     image: floorplans/room1.svg
+#     width: 1200
+#     height: 700
+#     markers:
+#       - { x: 300, y: 230, label: Cold aisle A, points: [env-a/inlet_temp, env-a/humidity] }
+
+# The site report, made after each period, kept and e-mailed. The
+# service may only write under /var/lib/dc-ems.
+#
+# reports:
+#   archive_dir: /var/lib/dc-ems/reports
+#   schedules:
+#     - { id: monthly, name: Monthly site report, period: month, at: "07:00", channels: [duty-email] }

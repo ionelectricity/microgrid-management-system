@@ -143,13 +143,18 @@ func TestDurations(t *testing.T) {
 }
 
 // TestExampleConfigs keeps the shipped examples valid. Their secrets files
-// live outside the repository, so a temporary one stands in.
+// live outside the repository; a copy of secrets.example.yaml stands in,
+// which also checks that it names every secret the examples use.
 func TestExampleConfigs(t *testing.T) {
-	secrets := filepath.Join(t.TempDir(), "secrets.yaml")
-	if err := os.WriteFile(secrets, []byte("secrets: { relay-pdu-a: \"00000000\" }\n"), 0o600); err != nil {
+	example, err := os.ReadFile(filepath.Join("..", "..", "deploy", "secrets.example.yaml"))
+	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"simulator.yaml", "config.example.yaml"} {
+	secrets := filepath.Join(t.TempDir(), "secrets.yaml")
+	if err := os.WriteFile(secrets, example, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"simulator.yaml", "config.example.yaml", "e2e.yaml"} {
 		raw, err := os.ReadFile(filepath.Join("..", "..", "deploy", name))
 		if err != nil {
 			t.Fatal(err)
@@ -164,6 +169,64 @@ func TestExampleConfigs(t *testing.T) {
 		dir, _ := filepath.Abs(filepath.Join("..", "..", "deploy"))
 		if _, err := Parse([]byte(strings.Join(lines, "\n")), dir); err != nil {
 			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+func TestSNMPSecretsAreCheckedWhereTheyAreNamed(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "secrets.yaml"), []byte("secrets: { short: \"1234567\", long: \"12345678\" }\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, err := Parse([]byte(minimal+`secrets_file: secrets.yaml
+snmp:
+  agent:
+    listen: ["192.168.10.5:161"]
+    community_secrets: [missing]
+    users: [{ name: nms, auth_secret: short, priv_secret: long }]
+`), dir)
+	var ve *ValidationError
+	if !errors.As(err, &ve) {
+		t.Fatalf("want a validation error, got %v", err)
+	}
+	all := strings.Join(ve.Problems, "\n")
+	for _, want := range []string{
+		`snmp.agent.community_secrets[0]: secret "missing" is not in the secrets file`,
+		`snmp.agent.users[0].auth_secret: secret "short" is shorter than 8 characters`,
+	} {
+		if !strings.Contains(all, want) {
+			t.Errorf("missing %q in:\n%s", want, all)
+		}
+	}
+	if strings.Contains(all, "priv_secret") {
+		t.Errorf("an 8-character passphrase is enough:\n%s", all)
+	}
+}
+
+func TestWebMountAppName(t *testing.T) {
+	for path, want := range map[string]string{"/data-centers/": "data-centers", "/apps/dc-microgrid/": "dc-microgrid", "/": ""} {
+		if got := (WebMount{Path: path}).AppName(); got != want {
+			t.Errorf("%s: %q, want %q", path, got, want)
+		}
+	}
+	if got := (WebMount{Path: "/ui/", App: "dc-microgrid"}).AppName(); got != "dc-microgrid" {
+		t.Errorf("app: %q", got)
+	}
+}
+
+func TestMbmdDevice(t *testing.T) {
+	ok := minimal + `  - { id: m1, driver: mbmd, mbmd: { url: "rtu:///dev/ttyUSB0", unit_id: 2, model: SDM, role: grid, measurements: [Power, Import] } }
+`
+	if _, err := Parse([]byte(ok), t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	p := problems(t, minimal+`  - { id: m2, driver: mbmd, mbmd: { url: "tcp://192.168.10.9:502", model: NOPE } }
+  - { id: m3, driver: mbmd, mbmd: { url: "tcp://192.168.10.9:502", model: SDM220, role: x, measurements: [Nope, THDL3] } }
+`)
+	all := strings.Join(p, "\n")
+	for _, want := range []string{`"NOPE" is not an mbmd meter type`, `role: must be grid`, `"Nope" is not an mbmd measurement`, `the SDM220 meter has no THDL3`} {
+		if !strings.Contains(all, want) {
+			t.Errorf("missing %q in:\n%s", want, all)
 		}
 	}
 }

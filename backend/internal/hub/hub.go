@@ -3,7 +3,7 @@
 //
 // Two kinds of consumers exist. Listeners (the historian, the alarm engine,
 // the DC and environment modules) receive every published batch, in order.
-// Subscribers (WebSocket clients, the MQTT bridge) only learn that something
+// Subscribers (the WebSocket clients) only learn that something
 // changed and then ask for the changes since the version they last saw, so a
 // slow client never holds up the publishers and never builds up a backlog.
 package hub

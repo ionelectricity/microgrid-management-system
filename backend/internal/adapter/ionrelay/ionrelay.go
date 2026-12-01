@@ -12,6 +12,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"slices"
 	"strings"
@@ -20,6 +21,7 @@ import (
 	"github.com/sampaio96/modsecur-ems/backend/internal/adapter"
 	"github.com/sampaio96/modsecur-ems/backend/internal/config"
 	"github.com/sampaio96/modsecur-ems/backend/internal/model"
+	"github.com/sampaio96/modsecur-ems/backend/internal/sntp"
 	"github.com/sampaio96/modsecur-ems/backend/pkg/ionlan"
 )
 
@@ -27,6 +29,10 @@ import (
 const (
 	ActionRelaySet  = "relay.set"
 	ActionRelayMode = "relay.mode"
+	// ActionSNTP pushes the site's SNTP servers and time zone to the relay.
+	ActionSNTP = "relay.sntp"
+	// ActionSyncClock asks the relay to synchronize its clock now.
+	ActionSyncClock = "relay.sync_clock"
 )
 
 // Relay is the adapter.
@@ -41,6 +47,14 @@ type Relay struct {
 	modes  map[int]ionlan.GroupMode
 	relays *ionlan.RelayState
 	info   ionlan.DeviceInfo
+
+	// Time settings, when sntp.relays is configured.
+	sntp       *config.SNTPRelays
+	tz         string
+	clockAt    time.Time
+	haveClock  bool
+	clockSync  bool
+	clockDrift float64 // s, relay minus EMS
 }
 
 // New returns the adapter for a device.
@@ -69,7 +83,17 @@ func New(d *config.Device, c *config.Config) (*Relay, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Relay{id: d.ID, cfg: d.IonLAN, client: cl, now: time.Now, groups: map[int]int{}, modes: map[int]ionlan.GroupMode{}}, nil
+	r := &Relay{id: d.ID, cfg: d.IonLAN, client: cl, now: time.Now, groups: map[int]int{}, modes: map[int]ionlan.GroupMode{}}
+	if c.SNTP != nil && c.SNTP.Relays != nil {
+		r.sntp = c.SNTP.Relays
+		r.tz = r.sntp.TZ
+		if r.tz == "" {
+			// The relays take a POSIX TZ string; derive it from the site's
+			// zone when the config does not give one.
+			r.tz, _ = sntp.PosixTZ(c.Site.Timezone)
+		}
+	}
+	return r, nil
 }
 
 func (r *Relay) key(q string) model.PointKey { return model.Key(r.id, q) }
@@ -109,15 +133,30 @@ func (r *Relay) Points() []model.PointMeta {
 	}
 	num("neutral_earth_voltage", "Neutral to earth voltage", "V")
 	out = append(out, model.PointMeta{Key: r.key("meter_stale"), Name: "Metering data stale", Kind: model.KindBool, Historize: true})
+	if r.checksClock() {
+		num("clock.offset", "Relay clock offset to the EMS", "s")
+		num("clock.offset_abs", "Relay clock offset to the EMS, magnitude", "s")
+		out = append(out, model.PointMeta{Key: r.key("clock.synced"), Name: "Relay clock synchronized (SNTP)", Kind: model.KindBool, Historize: true})
+	}
 	return out
+}
+
+func (r *Relay) checksClock() bool {
+	return r.sntp != nil && r.sntp.CheckEvery != nil && r.sntp.CheckEvery.D() > 0
 }
 
 // Actions implements adapter.Adapter.
 func (r *Relay) Actions() []adapter.Action {
-	return []adapter.Action{
+	out := []adapter.Action{
 		{Name: ActionRelaySet, MinRole: "operator", Description: "Switch a relay channel or group on or off. The whole group follows."},
 		{Name: ActionRelayMode, MinRole: "maintenance", Description: "Set a relay group's mode: managed, unlock, schedule or manual_override."},
+		{Name: ActionSyncClock, MinRole: "maintenance", Description: "Synchronize the relay's clock with its SNTP servers now."},
 	}
+	if r.sntp != nil {
+		out = append(out, adapter.Action{Name: ActionSNTP, MinRole: "maintenance",
+			Description: fmt.Sprintf("Set the relay's SNTP servers to %s and its time zone to %s.", strings.Join(r.sntp.Servers, ", "), r.tz)})
+	}
+	return out
 }
 
 // Connect implements adapter.Adapter.
@@ -212,7 +251,32 @@ func (r *Relay) Poll(ctx context.Context) ([]model.Sample, error) {
 	}
 	add("neutral_earth_voltage", model.Number(m.NeutralEarthVoltage), q)
 	add("meter_stale", model.Bool(m.Stale), model.QualityGood)
+	if r.checksClock() {
+		if at.Sub(r.clockAt) >= r.sntp.CheckEvery.D() {
+			r.checkClock(ctx)
+		}
+		if r.haveClock {
+			add("clock.offset", model.Number(r.clockDrift), model.QualityGood)
+			add("clock.offset_abs", model.Number(math.Abs(r.clockDrift)), model.QualityGood)
+			add("clock.synced", model.Bool(r.clockSync), model.QualityGood)
+		}
+	}
 	return out, nil
+}
+
+// checkClock reads the relay's clock. The relay reports whole seconds, so
+// the offset is good to about a second, which is what a timetable needs.
+func (r *Relay) checkClock(ctx context.Context) {
+	t0 := r.now()
+	tm, err := r.client.Time(ctx)
+	t1 := r.now()
+	r.clockAt = t1
+	if err != nil {
+		return
+	}
+	mid := t0.Add(t1.Sub(t0) / 2)
+	r.clockDrift = math.Round(float64(tm.Epoch-mid.UnixMilli())/100) / 10
+	r.clockSync, r.haveClock = tm.Synced, true
 }
 
 // Execute implements adapter.Adapter.
@@ -222,6 +286,26 @@ func (r *Relay) Execute(ctx context.Context, c adapter.Command) (adapter.Result,
 		return r.setRelay(ctx, c)
 	case ActionRelayMode:
 		return r.setMode(ctx, c)
+	case ActionSNTP:
+		if r.sntp == nil {
+			return adapter.Result{}, adapter.ErrUnsupported
+		}
+		if err := r.client.SetSNTP(ctx, r.sntp.Servers, r.tz); err != nil {
+			return adapter.Result{}, err
+		}
+		r.clockAt = time.Time{} // check the clock again at the next poll
+		return adapter.Result{Message: fmt.Sprintf("the relay stored SNTP servers %s and time zone %s", strings.Join(r.sntp.Servers, ", "), r.tz)}, nil
+	case ActionSyncClock:
+		err := r.client.SyncClock(ctx)
+		var conflict *ionlan.ConflictError
+		if errors.As(err, &conflict) {
+			return adapter.Result{}, &adapter.RejectedError{Reason: conflict.Reason}
+		}
+		if err != nil {
+			return adapter.Result{}, err
+		}
+		r.clockAt = time.Time{}
+		return adapter.Result{Message: "the relay started a clock synchronization"}, nil
 	}
 	return adapter.Result{}, adapter.ErrUnsupported
 }

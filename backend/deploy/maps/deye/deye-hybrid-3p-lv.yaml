@@ -1,0 +1,279 @@
+# Deye (and Sunsynk) three-phase hybrid inverter, low-voltage (48 V) battery.
+#
+# Registers from evcc-io/evcc templates/definition/meter/deye-hybrid-3p.yaml (MIT), commit 0a9f9f94
+# (grid, PV, battery power, energies, SOC, Max Sell Power and the battery mode
+# sequences) and kellerza/sunsynk src/sunsynk/definitions/three_phase_{common,lv,hv}.py (Apache-2.0), commit 49efe3f4
+# (battery voltage, current and temperature, and the BMS block 210-229 that a
+# Pylontech or other CAN battery reports through the inverter).
+# Addresses are holding registers; the comment after each is the zero-based
+# address both sources use. 32-bit energies have the low word first.
+#
+# Signs follow dc-ems: grid power positive while importing, battery power and
+# current positive while charging. The inverter reports battery power positive
+# while discharging (evcc reads register 590 that way), so the scale is
+# negative.
+model: Deye SUN-*K-SG0*LP3 three-phase hybrid (lv)
+source: "evcc-io/evcc templates/definition/meter/deye-hybrid-3p.yaml (MIT), commit 0a9f9f94; kellerza/sunsynk src/sunsynk/definitions/three_phase_{common,lv,hv}.py (Apache-2.0), commit 49efe3f4"
+note: Battery 2 (registers 589, 593-596) is not mapped; add it for a second battery bank.
+word_order: low_first
+params:
+  minsoc:
+    description: Lowest state of charge, in %, that normal and hold modes keep (evcc example 25). Required.
+  maxsoc:
+    description: State of charge, in %, that grid charging stops at (evcc example 95). Required.
+  maxdischargecurrent:
+    default: 100
+    description: Battery discharge current limit, in A, for normal and charge modes (evcc default).
+  gridchargecurrent:
+    default: 60
+    description: Battery charge current, in A, from the grid in charge mode (evcc default).
+  maxacpower:
+    description: The inverter's rated AC power, in W, the upper limit of grid.max_sell_power. Required.
+points:
+  - quantity: grid.power
+    name: Grid power (import positive)
+    unit: kW
+    register: 40626 # 625
+    type: int16
+    scale: 0.001
+  - quantity: grid.import_energy
+    name: Grid energy bought
+    unit: kWh
+    register: 40523 # 522
+    type: uint32
+    scale: 0.1
+  - quantity: grid.export_energy
+    name: Grid energy sold
+    unit: kWh
+    register: 40525 # 524
+    type: uint32
+    scale: 0.1
+  - quantity: grid.current_l1
+    name: Grid current L1
+    unit: A
+    register: 40614 # 613
+    type: int16
+    scale: 0.01
+  - quantity: grid.current_l2
+    name: Grid current L2
+    unit: A
+    register: 40615 # 614
+    type: int16
+    scale: 0.01
+  - quantity: grid.current_l3
+    name: Grid current L3
+    unit: A
+    register: 40616 # 615
+    type: int16
+    scale: 0.01
+  - quantity: grid.voltage_l1
+    name: Grid voltage L1
+    unit: V
+    register: 40599 # 598
+    type: uint16
+    scale: 0.1
+  - quantity: grid.voltage_l2
+    name: Grid voltage L2
+    unit: V
+    register: 40600 # 599
+    type: uint16
+    scale: 0.1
+  - quantity: grid.voltage_l3
+    name: Grid voltage L3
+    unit: V
+    register: 40601 # 600
+    type: uint16
+    scale: 0.1
+  - quantity: pv.power_1
+    name: PV1 input power
+    unit: kW
+    register: 40673 # 672
+    type: uint16
+    scale: 0.001
+  - quantity: pv.power_2
+    name: PV2 input power
+    unit: kW
+    register: 40674 # 673
+    type: uint16
+    scale: 0.001
+  - quantity: pv.power_3
+    name: PV3 input power
+    unit: kW
+    register: 40675 # 674
+    type: uint16
+    scale: 0.001
+  - quantity: pv.power_4
+    name: PV4 input power
+    unit: kW
+    register: 40676 # 675
+    type: uint16
+    scale: 0.001
+  - quantity: pv.energy
+    name: PV energy
+    unit: kWh
+    register: 40535 # 534
+    type: uint32
+    scale: 0.1
+  - quantity: gen.power
+    name: GEN port power (low word)
+    unit: kW
+    register: 40668 # 667
+    type: int16
+    scale: 0.001
+  - quantity: battery.power
+    name: Battery power (charging positive)
+    unit: kW
+    register: 40591 # 590
+    type: int16
+    scale: -0.001
+  - quantity: battery.soc
+    name: Battery state of charge
+    unit: "%"
+    register: 40589 # 588
+    type: uint16
+  - quantity: battery.voltage
+    name: Battery voltage
+    unit: V
+    register: 40588 # 587
+    type: uint16
+    scale: 0.01
+  - quantity: battery.current
+    name: Battery current (charging positive)
+    unit: A
+    register: 40592 # 591
+    type: int16
+    scale: -0.01
+  - quantity: battery.temperature
+    name: Battery temperature
+    unit: °C
+    register: 40587 # 586
+    type: uint16
+    scale: 0.1
+    offset: -100
+  - quantity: battery.discharge_energy
+    name: Battery energy discharged
+    unit: kWh
+    register: 40519 # 518
+    type: uint32
+    scale: 0.1
+  - quantity: battery.charge_energy
+    name: Battery energy charged
+    unit: kWh
+    register: 40517 # 516
+    type: uint32
+    scale: 0.1
+  - quantity: bms.charge_voltage
+    name: BMS charging voltage
+    unit: V
+    register: 40211 # 210
+    type: uint16
+    scale: 0.01
+  - quantity: bms.discharge_voltage
+    name: BMS discharging voltage
+    unit: V
+    register: 40212 # 211
+    type: uint16
+    scale: 0.01
+  - quantity: bms.charge_current_limit
+    name: BMS charging current limit
+    unit: A
+    register: 40213 # 212
+    type: uint16
+  - quantity: bms.discharge_current_limit
+    name: BMS discharging current limit
+    unit: A
+    register: 40214 # 213
+    type: uint16
+  - quantity: bms.soc
+    name: BMS state of charge
+    unit: "%"
+    register: 40215 # 214
+    type: uint16
+  - quantity: bms.voltage
+    name: BMS voltage
+    unit: V
+    register: 40216 # 215
+    type: uint16
+    scale: 0.01
+  - quantity: bms.current
+    name: BMS current
+    unit: A
+    register: 40217 # 216
+    type: uint16
+    scale: 0.01
+  - quantity: bms.temperature
+    name: BMS temperature
+    unit: °C
+    register: 40218 # 217
+    type: uint16
+    scale: 0.1
+    offset: -100
+  - quantity: bms.max_charge_current
+    name: BMS maximum charging current
+    unit: A
+    register: 40219 # 218
+    type: uint16
+  - quantity: bms.max_discharge_current
+    name: BMS maximum discharging current
+    unit: A
+    register: 40220 # 219
+    type: uint16
+  - quantity: bms.alarm_flag
+    name: BMS alarm flag
+    register: 40221 # 220
+    type: uint16
+  - quantity: bms.manufacturer
+    name: Battery manufacturer code (1 = PYLON)
+    register: 40230 # 229
+    type: uint16
+  - quantity: grid.max_sell_power
+    name: Max Sell Power (feed-in limit)
+    unit: W
+    register: 40144 # 143
+    type: uint16
+    scale: 1
+    writable: true
+    min: 0
+    max: "${maxacpower}"
+derived:
+  - quantity: pv.power
+    name: PV power
+    unit: kW
+    sum: [pv.power_1, pv.power_2, pv.power_3, pv.power_4]
+commands:
+  - action: battery.mode.normal
+    description: Normal operation within the time-of-use program, discharging down to minsoc (evcc battery mode 1).
+    min_role: maintenance
+    writes:
+      - { register: 40128, value: "${minsoc}", note: "127 Battery Grid Charging Start" }
+      - { register: 40167, value: "${minsoc}", note: "166 Program 1 SOC" }
+      - { register: 40168, value: "${minsoc}", note: "167 Program 2 SOC" }
+      - { register: 40169, value: "${minsoc}", note: "168 Program 3 SOC" }
+      - { register: 40170, value: "${minsoc}", note: "169 Program 4 SOC" }
+      - { register: 40171, value: "${minsoc}", note: "170 Program 5 SOC" }
+      - { register: 40172, value: "${minsoc}", note: "171 Program 6 SOC" }
+      - { register: 40131, value: 1, note: "130 Battery Grid Charging on" }
+      - { register: 40147, value: 255, note: "146 Time of Use on, every day" }
+      - { register: 40110, value: "${maxdischargecurrent}", note: "109 Battery Max Discharging Current" }
+  - action: battery.mode.hold
+    description: Keep the battery from discharging (evcc battery mode 2).
+    min_role: maintenance
+    writes:
+      - { register: 40128, value: "${minsoc}", note: "127 Battery Grid Charging Start" }
+      - { register: 40167, value: "${minsoc}", note: "166 Program 1 SOC" }
+      - { register: 40168, value: "${minsoc}", note: "167 Program 2 SOC" }
+      - { register: 40169, value: "${minsoc}", note: "168 Program 3 SOC" }
+      - { register: 40170, value: "${minsoc}", note: "169 Program 4 SOC" }
+      - { register: 40171, value: "${minsoc}", note: "170 Program 5 SOC" }
+      - { register: 40172, value: "${minsoc}", note: "171 Program 6 SOC" }
+      - { register: 40147, value: 255, note: "146 Time of Use on, every day" }
+      - { register: 40110, value: 0, note: "109 Battery Max Discharging Current" }
+  - action: battery.mode.charge
+    description: Charge the battery from the grid up to maxsoc (evcc battery mode 3).
+    min_role: maintenance
+    writes:
+      - { register: 40129, value: "${gridchargecurrent}", note: "128 Battery Grid Charging Current" }
+      - { register: 40128, value: "${maxsoc}", note: "127 Battery Grid Charging Start (SOC target)" }
+      - { register: 40131, value: 1, note: "130 Battery Grid Charging on" }
+      - { register: 40147, value: 0, note: "146 Time of Use off" }
+      - { register: 40110, value: "${maxdischargecurrent}", note: "109 Battery Max Discharging Current" }

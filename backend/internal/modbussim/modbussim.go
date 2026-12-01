@@ -74,6 +74,16 @@ func (s *Server) SetInput(addr uint16, words ...uint16) {
 	}
 }
 
+// DeleteInput removes n input registers from addr on, so reads that touch
+// them fail as on a device that lacks them.
+func (s *Server) DeleteInput(addr, n uint16) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := uint16(0); i < n; i++ {
+		delete(s.input, addr+i)
+	}
+}
+
 // SetCoil sets a coil.
 func (s *Server) SetCoil(addr uint16, v bool) { s.mu.Lock(); s.coils[addr] = v; s.mu.Unlock() }
 

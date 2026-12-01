@@ -57,6 +57,8 @@ func main() {
 		err = validate(args)
 	case "user":
 		err = user(args)
+	case "audit":
+		err = audit(args)
 	case "version":
 		fmt.Println("dc-ems", version)
 	case "help", "-h", "--help":
@@ -78,6 +80,7 @@ func usage() {
   dc-ems user add    --config FILE --username NAME --role ROLE [--display-name TEXT] [--email ADDRESS]
   dc-ems user passwd --config FILE --username NAME
   dc-ems user list   --config FILE
+  dc-ems audit verify --config FILE     check the audit chain of the journal
   dc-ems version
 roles: viewer, operator, maintenance, admin
 `)
@@ -181,6 +184,20 @@ func validate(args []string) error {
 			detail = fmt.Sprintf("%s unit %d, %d points from %s", d.Modbus.URL, d.Modbus.UnitID, len(d.Modbus.RegisterMap.Points), d.Modbus.Map)
 		case d.Simulator != nil:
 			detail = "profile " + d.Simulator.Profile + ", values flagged simulated"
+		case d.SNMP != nil:
+			detail = fmt.Sprintf("%s %s, %d objects from %s", d.SNMP.Target, d.SNMP.Version, len(d.SNMP.OIDMap.Points), d.SNMP.Map)
+		case d.SunSpec != nil:
+			detail = fmt.Sprintf("%s unit %d, models found when it connects", d.SunSpec.URL, d.SunSpec.UnitID)
+		case d.EVCC != nil:
+			detail = d.EVCC.URL
+		case d.Mbmd != nil:
+			detail = fmt.Sprintf("%s unit %d, %s meter as %s", d.Mbmd.URL, d.Mbmd.UnitID, d.Mbmd.Model, d.Mbmd.Role)
+		case d.OCPP != nil:
+			auth := "no password"
+			if d.OCPP.PasswordSecret != "" {
+				auth = "password " + d.OCPP.PasswordSecret
+			}
+			detail = fmt.Sprintf("station %s, %d connectors, %g-%g A, %s", d.OCPP.StationID, d.OCPP.Connectors, d.OCPP.MinCurrent, d.OCPP.MaxCurrent, auth)
 		}
 		fmt.Fprintf(w, "device %s\t%s, every %s: %s%s\n", d.ID, d.Driver, d.PollInterval, detail, state)
 	}
@@ -191,8 +208,120 @@ func validate(args []string) error {
 	if e := cfg.EnvMon; e != nil {
 		fmt.Fprintf(w, "envmon\t%d zones\n", len(e.Zones))
 	}
+	if len(cfg.AlarmSchedules) > 0 {
+		fmt.Fprintf(w, "alarm schedules\t%d\n", len(cfg.AlarmSchedules))
+	}
+	if n := cfg.Notifications; n != nil {
+		dry := 0
+		for _, c := range n.Channels {
+			if c.DryRun {
+				dry++
+			}
+		}
+		fmt.Fprintf(w, "notifications\t%d channels (%d dry runs), %d policies\n", len(n.Channels), dry, len(n.Policies))
+	}
+	if len(cfg.Timers) > 0 {
+		fmt.Fprintf(w, "timers\t%d\n", len(cfg.Timers))
+	}
+	if s := cfg.SNMP; s != nil {
+		if s.Agent != nil {
+			fmt.Fprintf(w, "snmp agent\t%s, %d communities, %d v3 users\n", strings.Join(s.Agent.Listen, ", "), len(s.Agent.CommunitySecrets), len(s.Agent.Users))
+		}
+		if s.Traps != nil {
+			fmt.Fprintf(w, "snmp traps\t%s, %d rules\n", strings.Join(s.Traps.Listen, ", "), len(s.Traps.Rules))
+		}
+	}
+	if s := cfg.SNTP; s != nil {
+		if s.Server != nil {
+			fmt.Fprintf(w, "sntp server\t%s\n", strings.Join(s.Server.Listen, ", "))
+		}
+		if s.Monitor != nil {
+			fmt.Fprintf(w, "sntp monitor\t%s every %s\n", strings.Join(s.Monitor.Servers, ", "), s.Monitor.Interval)
+		}
+		if s.Relays != nil {
+			fmt.Fprintf(w, "relay time\tservers %s, tz %q\n", strings.Join(s.Relays.Servers, ", "), s.Relays.TZ)
+		}
+	}
+	if cfg.Audit.KeySecret != "" {
+		fmt.Fprintf(w, "audit\tchain keyed with secret %s\n", cfg.Audit.KeySecret)
+	}
+	if cfg.Energy.AutoEnabled() || len(cfg.Energy.Meters) > 0 {
+		fmt.Fprintf(w, "energy\tmeters found by name: %t, %d configured, %d excluded patterns\n", cfg.Energy.AutoEnabled(), len(cfg.Energy.Meters), len(cfg.Energy.Exclude))
+	}
+	if t := cfg.Tariffs; t != nil {
+		kind := func(tf *config.Tariff) string {
+			switch {
+			case tf == nil:
+				return "none"
+			case tf.Fixed != nil:
+				return "fixed"
+			case tf.EVCC != "":
+				return "from evcc " + tf.EVCC
+			}
+			return fmt.Sprintf("%d time-of-use periods", len(tf.Periods))
+		}
+		fmt.Fprintf(w, "tariffs\t%s: grid %s, feed-in %s\n", t.Currency, kind(t.Grid), kind(t.FeedIn))
+	}
+	if len(cfg.Plans) > 0 {
+		fmt.Fprintf(w, "plans\t%d\n", len(cfg.Plans))
+	}
+	if o := cfg.OCPP; o != nil {
+		scheme := "ws"
+		if o.TLS {
+			scheme = "wss"
+		}
+		fmt.Fprintf(w, "ocpp\t%s on %s, path %s<station_id>\n", scheme, strings.Join(o.Listen, ", "), o.Path)
+	}
+	if len(cfg.Circuits) > 0 {
+		fmt.Fprintf(w, "circuits\t%d\n", len(cfg.Circuits))
+	}
+	if len(cfg.FloorPlans) > 0 {
+		fmt.Fprintf(w, "floor plans\t%d\n", len(cfg.FloorPlans))
+	}
+	if r := cfg.Reports; r != nil {
+		dir := "not archived"
+		if r.ArchiveDir != "" {
+			dir = "archived in " + cfg.Resolve(r.ArchiveDir)
+		}
+		fmt.Fprintf(w, "reports\t%d schedules, %s\n", len(r.Schedules), dir)
+	}
 	_ = w.Flush()
 	fmt.Println("the configuration is valid")
+	return nil
+}
+
+func audit(args []string) error {
+	if len(args) == 0 || args[0] != "verify" {
+		return errors.New("usage: dc-ems audit verify --config FILE")
+	}
+	fs := flag.NewFlagSet("audit verify", flag.ExitOnError)
+	path := configFlag(fs)
+	_ = fs.Parse(args[1:])
+	cfg, err := config.Load(*path)
+	if err != nil {
+		return err
+	}
+	ctx := context.Background()
+	d, err := db.Open(ctx, cfg.Resolve(cfg.Storage.Path))
+	if err != nil {
+		return err
+	}
+	defer d.Close()
+	j := journal.New(d, newLogger(cfg))
+	if cfg.Audit.KeySecret != "" {
+		j.SetKey([]byte(cfg.Secret(cfg.Audit.KeySecret)))
+	}
+	res, err := j.Verify(ctx)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("checked %d events (ids %d-%d), %d before the chain, start after %d, keyed %v, in %s\n",
+		res.Checked, res.FirstID, res.LastID, res.Legacy, res.StartAfter, res.Keyed, res.Duration)
+	fmt.Println("head", res.Head)
+	if !res.OK {
+		return fmt.Errorf("the audit chain is broken at event %d: %s", res.BrokenAt, res.Problem)
+	}
+	fmt.Println("the audit chain is intact")
 	return nil
 }
 

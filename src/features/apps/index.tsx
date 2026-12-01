@@ -33,6 +33,9 @@ const driverText: Record<string, string> = {
   ionlan: 'iON Smart Relay (REST)',
   modbus: 'Modbus',
   simulator: 'Simulator',
+  snmp: 'SNMP',
+  sunspec: 'SunSpec (Modbus)',
+  evcc: 'evcc (REST)',
 }
 
 const statusText: Record<DeviceHealth['status'], string> = {

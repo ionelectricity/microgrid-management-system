@@ -256,6 +256,78 @@ func (c *Client) Time(ctx context.Context) (DeviceTime, error) {
 	return t, err
 }
 
+// SNTPConfig is the answer of GET /api/sntp/config: up to three servers and
+// the POSIX time zone.
+type SNTPConfig struct {
+	Servers []string `json:"servers"`
+	TZ      string   `json:"tz"`
+}
+
+// SNTPConfig reads the relay's SNTP settings.
+func (c *Client) SNTPConfig(ctx context.Context) (SNTPConfig, error) {
+	var s SNTPConfig
+	err := c.do(ctx, http.MethodGet, "/api/sntp/config", nil, &s)
+	return s, err
+}
+
+// SetSNTP sets the relay's SNTP servers (one to three; the first is
+// required) and, if tz is not empty, its POSIX time zone, such as
+// WET0WEST,M3.5.0/1,M10.5.0. The relay stores them and resynchronizes.
+func (c *Client) SetSNTP(ctx context.Context, servers []string, tz string) error {
+	if len(servers) == 0 && tz == "" {
+		return errors.New("ionlan: give at least one server or a time zone")
+	}
+	if len(servers) > 3 {
+		return errors.New("ionlan: the relay takes at most three SNTP servers")
+	}
+	body := map[string]string{}
+	for i, s := range servers {
+		body[fmt.Sprintf("server%d", i+1)] = s
+	}
+	if tz != "" {
+		body["tz"] = tz
+	}
+	var out struct {
+		Saved bool `json:"saved"`
+	}
+	if err := c.do(ctx, http.MethodPost, "/api/sntp/config", body, &out); err != nil {
+		return err
+	}
+	if !out.Saved {
+		return &DecodeError{What: "/api/sntp/config did not answer saved"}
+	}
+	return nil
+}
+
+// SyncClock asks the relay to synchronize its clock now (POST
+// /api/syncClock). The firmware answers "Clock sync started", or that a
+// synchronization is already running.
+func (c *Client) SyncClock(ctx context.Context) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.base.String()+"/api/syncClock", nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("User-Agent", c.opts.UserAgent)
+	if c.opts.Passcode != "" {
+		req.Header.Set("X-API-Key", c.opts.Passcode)
+	}
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	data, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+	if resp.StatusCode != http.StatusOK {
+		return parseAnswer(resp.StatusCode, data, "/api/syncClock", nil)
+	}
+	if msg := strings.TrimSpace(string(data)); !strings.Contains(msg, "started") {
+		return &ConflictError{Reason: msg}
+	}
+	return nil
+}
+
 // ReadPage reads one page of POST /api/readInfo into out.
 func (c *Client) ReadPage(ctx context.Context, page string, out any) error {
 	return c.do(ctx, http.MethodPost, "/api/readInfo", map[string]string{"page": page}, out)

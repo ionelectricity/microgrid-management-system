@@ -60,6 +60,15 @@ envmon:
     - { id: cold, name: Cold aisle, kind: cold_aisle, temperature: envsensor/inlet_temp, humidity: envsensor/humidity }
 alarms:
   - { id: inlet-temp, name: Inlet temperature, point: envsensor/inlet_temp, high: { warning: 27, critical: 32 }, deadband: 0.5 }
+floorplans:
+  - id: room
+    name: Room
+    image: room.svg
+    width: 100
+    height: 50
+    markers:
+      - { x: 10, y: 20, label: Inlet, points: [envsensor/inlet_temp] }
+      - { x: 90, y: 40, label: Relay, device: relay }
 `
 
 type client struct {
@@ -170,6 +179,7 @@ func TestIntegration(t *testing.T) {
 		}
 	}
 	must(os.WriteFile(filepath.Join(dir, "env.yaml"), []byte(envMap), 0o644))
+	must(os.WriteFile(filepath.Join(dir, "room.svg"), []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><rect width="100" height="50"/></svg>`), 0o644))
 	must(os.WriteFile(filepath.Join(dir, "secrets.yaml"), []byte("secrets: { relay: \"01234567\" }\nbootstrap_admin: { username: admin, password: \"integration admin pw\" }\n"), 0o600))
 	cfgPath := filepath.Join(dir, "config.yaml")
 	must(os.WriteFile(cfgPath, []byte(fmt.Sprintf(cfgTemplate, filepath.Join(dir, "db", "t.db"), mb.URL, relay.URL())), 0o644))
@@ -384,6 +394,91 @@ func TestIntegration(t *testing.T) {
 		resp.Body.Close()
 		if resp.StatusCode != 200 || !strings.HasPrefix(string(body), "time,point,avg,min,max,samples\n") || !strings.Contains(string(body), "relay/ch1.voltage") {
 			t.Fatalf("csv %d: %.200s", resp.StatusCode, body)
+		}
+	})
+
+	t.Run("energy meters are found by name and their slot is live", func(t *testing.T) {
+		var res struct {
+			Series []struct {
+				Meter struct {
+					ID     string `json:"id"`
+					Group  string `json:"group"`
+					Active bool   `json:"active"`
+				} `json:"meter"`
+				Buckets []struct {
+					Live bool `json:"live"`
+				} `json:"buckets"`
+			} `json:"series"`
+		}
+		eventually(t, 5*time.Second, "energy", func() bool {
+			if admin.do("GET", "/api/v1/energy?from=-1h&step=15m&meters=dcsim.grid,dcsim.pv,dcsim.battery", nil, &res) != 200 || len(res.Series) != 3 {
+				return false
+			}
+			for _, s := range res.Series {
+				if !s.Meter.Active || len(s.Buckets) == 0 || !s.Buckets[len(s.Buckets)-1].Live {
+					return false
+				}
+			}
+			return res.Series[0].Meter.Group == "grid"
+		})
+		if code := admin.do("GET", "/api/v1/energy?step=2h", nil, nil); code != 422 {
+			t.Fatalf("a bad step gave %d", code)
+		}
+	})
+
+	t.Run("floor plans and their image", func(t *testing.T) {
+		var plans []struct {
+			ID      string `json:"id"`
+			Image   string `json:"image"`
+			Markers []struct {
+				Points []string `json:"points"`
+				Device string   `json:"device"`
+			} `json:"markers"`
+		}
+		if code := admin.do("GET", "/api/v1/floorplans", nil, &plans); code != 200 || len(plans) != 1 || len(plans[0].Markers) != 2 ||
+			plans[0].Markers[1].Device != "relay" || len(plans[0].Markers[1].Points) != 0 {
+			t.Fatalf("plans %d %+v", code, plans)
+		}
+		req, _ := http.NewRequest("GET", base+plans[0].Image, nil)
+		resp, err := admin.http.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if resp.StatusCode != 200 || resp.Header.Get("Content-Type") != "image/svg+xml" || !strings.Contains(resp.Header.Get("Content-Security-Policy"), "sandbox") ||
+			!strings.HasPrefix(string(body), "<svg") {
+			t.Fatalf("image %d %v %.40s", resp.StatusCode, resp.Header, body)
+		}
+		if code := admin.do("GET", "/api/v1/floorplans/nope/image", nil, nil); code != 404 {
+			t.Fatalf("unknown plan: %d", code)
+		}
+	})
+
+	t.Run("the site report as a PDF", func(t *testing.T) {
+		req, _ := http.NewRequest("GET", base+"/api/v1/reports/site.pdf?from=-1h", nil)
+		resp, err := admin.http.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if resp.StatusCode != 200 || resp.Header.Get("Content-Type") != "application/pdf" || !strings.HasPrefix(string(body), "%PDF-1.") ||
+			!strings.Contains(string(body[len(body)-64:]), "%%EOF") || !strings.Contains(resp.Header.Get("Content-Disposition"), "it-report-") {
+			t.Fatalf("report %d %v %.40q", resp.StatusCode, resp.Header, body)
+		}
+		if code := admin.do("GET", "/api/v1/reports/site.pdf?from=-1h&to=-2h", nil, nil); code != 422 {
+			t.Fatalf("a reversed period gave %d", code)
+		}
+		var info struct {
+			Schedules []any `json:"schedules"`
+			Archive   []any `json:"archive"`
+		}
+		if code := admin.do("GET", "/api/v1/reports", nil, &info); code != 200 || info.Schedules == nil || info.Archive == nil {
+			t.Fatalf("reports %d %+v", code, info)
+		}
+		if code := admin.do("GET", "/api/v1/reports/archive/..%2Fsecrets.yaml", nil, nil); code != 404 {
+			t.Fatalf("archive traversal gave %d", code)
 		}
 	})
 

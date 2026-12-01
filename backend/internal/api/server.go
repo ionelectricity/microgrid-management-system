@@ -27,16 +27,27 @@ import (
 
 	"github.com/sampaio96/modsecur-ems/backend/internal/alarm"
 	"github.com/sampaio96/modsecur-ems/backend/internal/auth"
+	"github.com/sampaio96/modsecur-ems/backend/internal/circuit"
 	"github.com/sampaio96/modsecur-ems/backend/internal/collector"
 	"github.com/sampaio96/modsecur-ems/backend/internal/command"
 	"github.com/sampaio96/modsecur-ems/backend/internal/config"
 	"github.com/sampaio96/modsecur-ems/backend/internal/db"
 	"github.com/sampaio96/modsecur-ems/backend/internal/dcgrid"
+	"github.com/sampaio96/modsecur-ems/backend/internal/energy"
 	"github.com/sampaio96/modsecur-ems/backend/internal/envmon"
 	"github.com/sampaio96/modsecur-ems/backend/internal/historian"
 	"github.com/sampaio96/modsecur-ems/backend/internal/hub"
 	"github.com/sampaio96/modsecur-ems/backend/internal/journal"
 	"github.com/sampaio96/modsecur-ems/backend/internal/metrics"
+	"github.com/sampaio96/modsecur-ems/backend/internal/notification"
+	"github.com/sampaio96/modsecur-ems/backend/internal/plan"
+	"github.com/sampaio96/modsecur-ems/backend/internal/report"
+	"github.com/sampaio96/modsecur-ems/backend/internal/schedule"
+	"github.com/sampaio96/modsecur-ems/backend/internal/selfmon"
+	"github.com/sampaio96/modsecur-ems/backend/internal/snmp"
+	"github.com/sampaio96/modsecur-ems/backend/internal/sntp"
+	"github.com/sampaio96/modsecur-ems/backend/internal/tariff"
+	"github.com/sampaio96/modsecur-ems/backend/internal/timer"
 )
 
 // CookieName is the session cookie.
@@ -61,6 +72,21 @@ type Services struct {
 	Started   time.Time
 	// TLS is true when the server terminates TLS itself.
 	TLS bool
+
+	Notifications   *notification.Dispatcher
+	NotificationLog *notification.Store
+	Schedules       *schedule.AlarmSchedules
+	SelfMon         *selfmon.Monitor
+	SNMPAgent       *snmp.Agent    // nil without snmp.agent
+	Traps           *snmp.Receiver // nil without snmp.traps
+	SNTPServer      *sntp.Server   // nil without sntp.server
+	ClockMonitor    *sntp.Monitor  // nil without sntp.monitor
+	Timers          *timer.Service
+	Energy          *energy.Service
+	Tariffs         *tariff.Service // nil without tariffs
+	Plans           *plan.Service
+	Circuits        *circuit.Service
+	Reports         *report.Service
 }
 
 // Server is the HTTP handler.
@@ -216,6 +242,7 @@ func asHTTP(err error) *httpError {
 		return he
 	}
 	var th *auth.ThrottledError
+	var le *circuit.LimitError
 	var mbe *http.MaxBytesError
 	var ve *validationError
 	switch {
@@ -223,11 +250,12 @@ func asHTTP(err error) *httpError {
 		return &httpError{http.StatusTooManyRequests, "Too many attempts", err.Error(), th.RetryAfter}
 	case errors.Is(err, auth.ErrBadCredentials):
 		return &httpError{http.StatusUnauthorized, "Login failed", err.Error(), 0}
-	case errors.Is(err, auth.ErrNotFound), errors.Is(err, alarm.ErrNoAlarm):
+	case errors.Is(err, auth.ErrNotFound), errors.Is(err, alarm.ErrNoAlarm), errors.Is(err, notification.ErrNoChannel):
 		return &httpError{http.StatusNotFound, "Not found", err.Error(), 0}
 	case errors.Is(err, auth.ErrExists), errors.Is(err, auth.ErrLastAdmin), errors.Is(err, alarm.ErrNotUnacked):
 		return &httpError{http.StatusConflict, "Conflict", err.Error(), 0}
-	case errors.Is(err, auth.ErrWeakPassword), errors.As(err, &ve), errors.Is(err, alarm.ErrBadDuration), errors.Is(err, historian.ErrRange):
+	case errors.Is(err, auth.ErrWeakPassword), errors.As(err, &ve), errors.As(err, &le), errors.Is(err, alarm.ErrBadDuration), errors.Is(err, historian.ErrRange),
+		errors.Is(err, energy.ErrQuery):
 		return &httpError{http.StatusUnprocessableEntity, "Invalid value", err.Error(), 0}
 	case errors.As(err, &mbe):
 		return &httpError{http.StatusRequestEntityTooLarge, "Request too large", err.Error(), 0}

@@ -26,6 +26,59 @@ devices:
     name: Simulated server room
     driver: simulator
     simulator: { profile: datacenter, zones: 1, seed: 5 }
+  # A charge point on the central system below, and the simulated vehicle
+  # that is that charge point.
+  - id: carport
+    name: Carport charger
+    driver: ocpp
+    category: ev
+    ocpp: { station_id: E2E-CP-1, max_current: 16 }
+  - id: sim-ev
+    name: Simulated vehicle
+    driver: simulator
+    simulator: { profile: chargepoint, station: carport }
+
+ocpp:
+  listen: ["127.0.0.1:18888"]
+
+circuits:
+  - { id: car-park, name: Car park feeder, max_power: 7.4, loads: [{ device: carport }] }
+
+tariffs:
+  grid:
+    periods:
+      - { name: off-peak, from: "22:00", to: "08:00", price: 0.12 }
+      - { name: day, price: 0.21 }
+  feedin: { fixed: 0.05 }
+
+# Disabled, so that it never switches anything during a test; it is
+# still listed and planned.
+plans:
+  - id: night-purge
+    name: Night purge
+    by: "07:00"
+    window: 11h
+    duration: 2h
+    disabled: true
+    start: { action: io.set, target: sim-room, point: io.do2, value: true }
+    stop: { action: io.set, target: sim-room, point: io.do2, value: false }
+
+floorplans:
+  - id: site
+    name: Site plan
+    image: floorplans/demo-site.svg
+    width: 1200
+    height: 700
+    markers:
+      - { x: 300, y: 230, label: Zone 1 cold aisle, points: [sim-room/zone1.cold.temperature, sim-room/zone1.cold.humidity] }
+      - { x: 540, y: 330, label: Zone 1 floor, points: [sim-room/zone1.leak] }
+      - { x: 700, y: 145, label: DC bus, device: sim-dc, points: [sim-dc/bus.voltage] }
+      - { x: 1030, y: 150, label: Carport charger, device: carport, points: [carport/c1.status, carport/c1.power] }
+
+reports:
+  archive_dir: ../var/e2e/reports
+  schedules:
+    - { id: daily, name: Daily site report, period: day }
 
 dcgrid:
   bus: { device: sim-dc }
@@ -50,3 +103,40 @@ alarms:
     name: Zone 1 water leak
     point: sim-room/zone1.leak
     equals: { value: true, severity: critical }
+  - id: ups-on-battery
+    name: UPS on battery
+    point: sim-room/ups.output.on_battery
+    equals: { value: true, severity: critical }
+  - id: zone1-smoke
+    name: Zone 1 smoke
+    point: sim-room/zone1.smoke
+    equals: { value: true, severity: critical }
+
+alarm_schedules:
+  - id: maintenance-window
+    name: Last maintenance window
+    points: ["sim-room/*"]
+    effect: silence
+    dates: [{ from: "2026-01-10T08:00", to: "2026-01-10T12:00" }]
+
+notifications:
+  channels:
+    - { id: log, type: log }
+    - { id: noc-webhook, type: webhook, dry_run: true, webhook: { url: "https://noc.example.lan/hook", signing_secret: webhook_key } }
+  policies:
+    - id: critical
+      match: { severities: [critical] }
+      escalation: [{ after: 0s, channels: [log, noc-webhook] }]
+
+timers:
+  - id: beacon-off
+    name: Beacon off every night
+    at: "03:00"
+    days: [daily]
+    command: { action: io.set, target: sim-room, point: io.do1, value: false }
+
+snmp:
+  agent: { listen: ["127.0.0.1:18161"], community_secrets: [snmp_ro], location: E2E bench }
+
+sntp:
+  server: { listen: ["127.0.0.1:18123"] }

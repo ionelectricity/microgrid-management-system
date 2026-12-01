@@ -37,6 +37,33 @@ type Config struct {
 	// EnvMon enables the environment monitoring module (zones, dew point,
 	// PUE).
 	EnvMon *EnvMon `yaml:"envmon"`
+	// Notifications deliver alarms by e-mail, SMS, webhook and SNMP trap.
+	Notifications *Notifications `yaml:"notifications"`
+	// AlarmSchedules ignore or silence chosen alarms at set times.
+	AlarmSchedules []AlarmSchedule `yaml:"alarm_schedules"`
+	// Timers send commands at set times.
+	Timers []Timer `yaml:"timers"`
+	// SNMP enables the SNMP agent and the trap receiver.
+	SNMP *SNMP `yaml:"snmp"`
+	// SNTP enables the time server, the clock monitor and the relays'
+	// time settings.
+	SNTP   *SNTP  `yaml:"sntp"`
+	Audit  Audit  `yaml:"audit"`
+	System System `yaml:"system"`
+	// Energy configures the 15-minute energy accounting.
+	Energy Energy `yaml:"energy"`
+	// Tariffs price the grid energy; Plans run loads in the cheapest
+	// slots.
+	Tariffs *Tariffs `yaml:"tariffs"`
+	Plans   []Plan   `yaml:"plans"`
+	// OCPP is the central system for charge points (driver ocpp).
+	OCPP *OCPP `yaml:"ocpp"`
+	// Circuits cap the charge points and loadpoints under their ratings.
+	Circuits []Circuit `yaml:"circuits"`
+	// FloorPlans are drawings with live markers.
+	FloorPlans []FloorPlan `yaml:"floorplans"`
+	// Reports schedules the site report.
+	Reports *Reports `yaml:"reports"`
 	// SecretsFile holds device passcodes and the first administrator's
 	// password. It lives outside the repository, readable only by the
 	// service user.
@@ -51,9 +78,9 @@ type Config struct {
 
 // Site identifies the installation.
 type Site struct {
-	ID       string `yaml:"id"`
-	Name     string `yaml:"name"`
-	Timezone string `yaml:"timezone"`
+	ID       string `yaml:"id" json:"id"`
+	Name     string `yaml:"name" json:"name"`
+	Timezone string `yaml:"timezone" json:"timezone"`
 }
 
 // Server configures the HTTPS listener.
@@ -99,6 +126,22 @@ type TLS struct {
 type WebMount struct {
 	Path string `yaml:"path"`
 	Dir  string `yaml:"dir"`
+	// App names the application, so that the apps can link to each
+	// other: data-centers (this repository's app) or dc-microgrid.
+	// Default: the last element of Path.
+	App string `yaml:"app"`
+}
+
+// AppName returns App, or the last element of Path ("" for /).
+func (m WebMount) AppName() string {
+	if m.App != "" {
+		return m.App
+	}
+	p := strings.Trim(m.Path, "/")
+	if i := strings.LastIndex(p, "/"); i >= 0 {
+		p = p[i+1:]
+	}
+	return p
 }
 
 // Storage configures the SQLite database.
@@ -113,6 +156,8 @@ type Retention struct {
 	Minute   Duration `yaml:"minute"`
 	Events   Duration `yaml:"events"`
 	Commands Duration `yaml:"commands"`
+	// Energy keeps the 15-minute energy slots. Default 10 years.
+	Energy Duration `yaml:"energy"`
 }
 
 // Auth configures users, sessions and login throttling.
@@ -163,13 +208,24 @@ const (
 	DriverIonLAN    = "ionlan"
 	DriverModbus    = "modbus"
 	DriverSimulator = "simulator"
+	DriverSNMP      = "snmp"
+	DriverSunSpec   = "sunspec"
+	DriverEVCC      = "evcc"
+	DriverMbmd      = "mbmd"
 )
+
+const driverList = "ionlan, modbus, sunspec, mbmd, snmp, evcc, ocpp or simulator"
 
 // Device is one polled device.
 type Device struct {
-	ID           string   `yaml:"id"`
-	Name         string   `yaml:"name"`
-	Driver       string   `yaml:"driver"`
+	ID     string `yaml:"id"`
+	Name   string `yaml:"name"`
+	Driver string `yaml:"driver"`
+	// Category groups the device on the dashboard: ups, psu, pdu, relay,
+	// inverter, battery, meter, sensor, io, ev, hvac, dc or other.
+	Category string `yaml:"category"`
+	// Location says where the device is, such as "Room 1, rack A3".
+	Location     string   `yaml:"location"`
 	Disabled     bool     `yaml:"disabled"`
 	PollInterval Duration `yaml:"poll_interval"`
 	Timeout      Duration `yaml:"timeout"`
@@ -177,9 +233,14 @@ type Device struct {
 	// default.
 	CommsAlarm *bool `yaml:"comms_alarm"`
 
-	IonLAN    *IonLAN    `yaml:"ionlan"`
-	Modbus    *Modbus    `yaml:"modbus"`
-	Simulator *Simulator `yaml:"simulator"`
+	IonLAN    *IonLAN        `yaml:"ionlan"`
+	Modbus    *Modbus        `yaml:"modbus"`
+	Simulator *Simulator     `yaml:"simulator"`
+	SNMP      *SNMPDevice    `yaml:"snmp"`
+	SunSpec   *SunSpecDevice `yaml:"sunspec"`
+	EVCC      *EVCCDevice    `yaml:"evcc"`
+	Mbmd      *MbmdDevice    `yaml:"mbmd"`
+	OCPP      *OCPPDevice    `yaml:"ocpp"`
 }
 
 // CommsAlarmEnabled reports whether a comms-loss alarm is wanted.
@@ -215,6 +276,9 @@ type Modbus struct {
 	StopBits uint   `yaml:"stop_bits"`
 	// Map is the register map file, relative to the config directory.
 	Map string `yaml:"map"`
+	// Params set the map's parameters, such as a battery's minimum state
+	// of charge, which its commands write.
+	Params map[string]float64 `yaml:"params"`
 
 	// RegisterMap is the loaded map.
 	RegisterMap *RegisterMap `yaml:"-"`
@@ -222,8 +286,9 @@ type Modbus struct {
 
 // Simulator profiles.
 const (
-	ProfileDataCenter = "datacenter"
-	ProfileDCBus      = "dcbus"
+	ProfileDataCenter  = "datacenter"
+	ProfileDCBus       = "dcbus"
+	ProfileChargePoint = "chargepoint"
 )
 
 // Simulator configures the simulator adapter. Its values are always flagged
@@ -235,6 +300,9 @@ type Simulator struct {
 	Zones int `yaml:"zones"`
 	// Sectors is the number of sector controllers in the dcbus profile.
 	Sectors int `yaml:"sectors"`
+	// Station is the ocpp device the chargepoint profile connects as, to
+	// dc-ems's own central system.
+	Station string `yaml:"station"`
 }
 
 // Severities.
@@ -351,6 +419,7 @@ func (c *Config) applyDefaults() {
 	setDur(&r.Minute, 365*24*time.Hour)
 	setDur(&r.Events, 2*365*24*time.Hour)
 	setDur(&r.Commands, 2*365*24*time.Hour)
+	setDur(&r.Energy, 10*365*24*time.Hour)
 
 	a := &c.Auth
 	setDur(&a.SessionIdle, 30*time.Minute)
@@ -400,8 +469,43 @@ func (c *Config) applyDefaults() {
 				d.Modbus.Speed = 9600
 			}
 		}
+		if s := d.SunSpec; s != nil {
+			if s.UnitID == 0 {
+				s.UnitID = 1
+			}
+			if strings.HasPrefix(s.URL, "rtu://") && s.Speed == 0 {
+				s.Speed = 9600
+			}
+		}
+		if s := d.SNMP; s != nil {
+			if s.Version == "" {
+				s.Version = "v2c"
+			}
+			if s.Retries == 0 {
+				s.Retries = 1
+			}
+		}
+		if e := d.EVCC; e != nil && len(e.Modes) == 0 {
+			e.Modes = []string{"off", "smart", "now"}
+		}
 		if d.Driver == DriverSimulator && d.Simulator == nil {
 			d.Simulator = &Simulator{Profile: ProfileDataCenter}
+		}
+		if d.Category == "" {
+			switch {
+			case d.Driver == DriverIonLAN:
+				d.Category = "relay"
+			case d.Driver == DriverSunSpec:
+				d.Category = "inverter"
+			case d.Driver == DriverEVCC:
+				d.Category = "ev"
+			case d.Simulator != nil && d.Simulator.Profile == ProfileDCBus:
+				d.Category = "dc"
+			case d.Simulator != nil:
+				d.Category = "sensor"
+			default:
+				d.Category = "other"
+			}
 		}
 		if d.Simulator != nil {
 			if d.Simulator.Zones == 0 {
@@ -420,6 +524,27 @@ func (c *Config) applyDefaults() {
 	if c.DCGrid != nil {
 		c.DCGrid.applyDefaults()
 	}
+	if c.Notifications != nil {
+		c.Notifications.applyDefaults()
+	}
+	if c.SNTP != nil {
+		c.SNTP.applyDefaults()
+	}
+	for i := range c.AlarmSchedules {
+		if c.AlarmSchedules[i].Name == "" {
+			c.AlarmSchedules[i].Name = c.AlarmSchedules[i].ID
+		}
+	}
+	c.System.applyDefaults()
+}
+
+// Location returns the site's time zone.
+func (c *Config) Location() *time.Location {
+	loc, err := time.LoadLocation(c.Site.Timezone)
+	if err != nil {
+		return time.UTC
+	}
+	return loc
 }
 
 func setDur(d *Duration, def time.Duration) {
@@ -471,17 +596,92 @@ func (c *Config) validate(v *validator) {
 		v.add("log.format", "must be json or text")
 	}
 
-	ids := map[string]bool{"dc": true, "env": true, "site": true}
+	ids := map[string]bool{}
+	for id := range ReservedIDs {
+		ids[id] = true
+	}
 	for i := range c.Devices {
 		d := &c.Devices[i]
 		path := fmt.Sprintf("devices[%d]", i)
 		if !model.ValidID(d.ID) {
 			v.add(path+".id", "must be 1-64 characters from a-z, 0-9, '-' and '_'")
 		} else if ids[d.ID] {
-			v.add(path+".id", "%q is used twice or is reserved (dc, env, site)", d.ID)
+			v.add(path+".id", "%q is used twice or is reserved (dc, env, site, snmp)", d.ID)
 		}
 		ids[d.ID] = true
 		d.validate(v, path)
+	}
+	loc, err := time.LoadLocation(c.Site.Timezone)
+	if err != nil {
+		loc = time.UTC
+	}
+	schedIDs := map[string]bool{}
+	for i := range c.AlarmSchedules {
+		s := &c.AlarmSchedules[i]
+		p := fmt.Sprintf("alarm_schedules[%d]", i)
+		if schedIDs[s.ID] {
+			v.add(p+".id", "%q is used twice", s.ID)
+		}
+		schedIDs[s.ID] = true
+		s.validate(v, p, loc)
+	}
+	timerIDs := map[string]bool{}
+	for i := range c.Timers {
+		t := &c.Timers[i]
+		p := fmt.Sprintf("timers[%d]", i)
+		if timerIDs[t.ID] {
+			v.add(p+".id", "%q is used twice", t.ID)
+		}
+		timerIDs[t.ID] = true
+		t.validate(v, p, loc)
+	}
+	if c.Notifications != nil {
+		c.Notifications.validate(v)
+	}
+	if c.SNMP != nil {
+		c.SNMP.validate(v, c.Server.AllowWildcard)
+	}
+	if c.SNTP != nil {
+		c.SNTP.validate(v, c.Server.AllowWildcard)
+	}
+	c.System.validate(v)
+	c.Energy.validate(v)
+	stations := map[string]string{}
+	for i := range c.Devices {
+		d := &c.Devices[i]
+		if d.Driver != DriverOCPP || d.OCPP == nil {
+			continue
+		}
+		if c.OCPP == nil {
+			v.add(fmt.Sprintf("devices[%d]", i), "driver ocpp needs the ocpp section, where the stations connect")
+		}
+		if other, ok := stations[d.OCPP.StationID]; ok {
+			v.add(fmt.Sprintf("devices[%d].ocpp.station_id", i), "%q is also %s's", d.OCPP.StationID, other)
+		}
+		stations[d.OCPP.StationID] = d.ID
+	}
+	if c.OCPP != nil {
+		c.OCPP.validate(v, c.Server.AllowWildcard)
+		if c.OCPP.TLS && c.Server.TLS.Mode == TLSOff {
+			v.add("ocpp.tls", "needs the server's certificate: server.tls.mode self_signed or files")
+		}
+	}
+	validateCircuits(v, c)
+	validateFloorPlans(v, c)
+	if c.Reports != nil {
+		c.Reports.validate(v, c)
+	}
+	if c.Tariffs != nil {
+		c.Tariffs.validate(v, c)
+	}
+	planIDs := map[string]bool{}
+	for i := range c.Plans {
+		p := fmt.Sprintf("plans[%d]", i)
+		if planIDs[c.Plans[i].ID] {
+			v.add(p+".id", "%q is used twice", c.Plans[i].ID)
+		}
+		planIDs[c.Plans[i].ID] = true
+		c.Plans[i].validate(v, p, c)
 	}
 	ruleIDs := map[string]bool{}
 	for i := range c.Alarms {
@@ -562,9 +762,12 @@ func (c *Config) validateServer(v *validator) {
 	}
 }
 
+// ReservedIDs are device ids the modules publish under.
+var ReservedIDs = map[string]bool{"dc": true, "env": true, "site": true, "snmp": true, "circuit": true}
+
 func (d *Device) validate(v *validator, path string) {
 	blocks := 0
-	for _, b := range []bool{d.IonLAN != nil, d.Modbus != nil, d.Simulator != nil} {
+	for _, b := range []bool{d.IonLAN != nil, d.Modbus != nil, d.Simulator != nil, d.SNMP != nil, d.SunSpec != nil, d.EVCC != nil, d.Mbmd != nil, d.OCPP != nil} {
 		if b {
 			blocks++
 		}
@@ -574,6 +777,61 @@ func (d *Device) validate(v *validator, path string) {
 	}
 	if d.PollInterval.D() < 100*time.Millisecond {
 		v.add(path+".poll_interval", "must be at least 100ms")
+	}
+	if d.Category != "" && !DeviceCategories[d.Category] {
+		v.add(path+".category", "%q is not one of ups, psu, pdu, relay, inverter, battery, meter, sensor, io, ev, hvac, dc, other", d.Category)
+	}
+	switch d.Driver {
+	case DriverSNMP:
+		s := d.SNMP
+		if s == nil {
+			v.add(path+".snmp", "is required for driver snmp")
+			return
+		}
+		if s.Target == "" {
+			v.add(path+".snmp.target", "is required: host or host:port")
+		}
+		checkSNMPVersion(v, path+".snmp", s.Version, s.CommunitySecret, s.User)
+		if s.Map == "" {
+			v.add(path+".snmp.map", "is required: the OID map file of the device model")
+		}
+		if s.Retries < 0 || s.Retries > 5 {
+			v.add(path+".snmp.retries", "must be 0-5")
+		}
+		if d.PollInterval.D() < time.Second {
+			v.add(path+".poll_interval", "SNMP devices are polled at most once a second")
+		}
+		return
+	case DriverSunSpec:
+		if d.SunSpec == nil {
+			v.add(path+".sunspec", "is required for driver sunspec")
+			return
+		}
+		d.SunSpec.validate(v, path+".sunspec")
+		return
+	case DriverMbmd:
+		if d.Mbmd == nil {
+			v.add(path+".mbmd", "is required for driver mbmd")
+			return
+		}
+		d.Mbmd.validate(v, path+".mbmd")
+		return
+	case DriverOCPP:
+		if d.OCPP == nil {
+			d.OCPP = &OCPPDevice{}
+		}
+		d.OCPP.validate(v, path+".ocpp", d.ID)
+		return
+	case DriverEVCC:
+		if d.EVCC == nil {
+			v.add(path+".evcc", "is required for driver evcc")
+			return
+		}
+		d.EVCC.validate(v, path+".evcc")
+		if d.PollInterval.D() < time.Second {
+			v.add(path+".poll_interval", "evcc is read at most once a second")
+		}
+		return
 	}
 	switch d.Driver {
 	case DriverIonLAN:
@@ -619,8 +877,12 @@ func (d *Device) validate(v *validator, path string) {
 	case DriverSimulator:
 		switch d.Simulator.Profile {
 		case ProfileDataCenter, ProfileDCBus:
+		case ProfileChargePoint:
+			if d.Simulator.Station == "" {
+				v.add(path+".simulator.station", "names the ocpp device the simulated charge point connects as")
+			}
 		default:
-			v.add(path+".simulator.profile", "must be datacenter or dcbus")
+			v.add(path+".simulator.profile", "must be datacenter, dcbus or chargepoint")
 		}
 		if d.Simulator.Zones < 1 || d.Simulator.Zones > 32 {
 			v.add(path+".simulator.zones", "must be 1-32")
@@ -629,9 +891,9 @@ func (d *Device) validate(v *validator, path string) {
 			v.add(path+".simulator.sectors", "must be 1-16")
 		}
 	case "":
-		v.add(path+".driver", "is required: ionlan, modbus or simulator")
+		v.add(path+".driver", "is required: "+driverList)
 	default:
-		v.add(path+".driver", "%q is unknown; use ionlan, modbus or simulator", d.Driver)
+		v.add(path+".driver", "%q is unknown; use "+driverList, d.Driver)
 	}
 }
 
@@ -691,6 +953,14 @@ func (c *Config) loadExternal() error {
 	v := &validator{}
 	for i := range c.Devices {
 		d := &c.Devices[i]
+		if d.SNMP != nil {
+			m, err := LoadOIDMap(c.Resolve(d.SNMP.Map))
+			if err != nil {
+				v.add(fmt.Sprintf("devices[%d].snmp.map", i), "%v", err)
+			} else {
+				d.SNMP.OIDMap = m
+			}
+		}
 		if d.Modbus == nil {
 			continue
 		}
@@ -699,8 +969,13 @@ func (c *Config) loadExternal() error {
 			v.add(fmt.Sprintf("devices[%d].modbus.map", i), "%v", err)
 			continue
 		}
+		if err := m.Resolve(d.Modbus.Params); err != nil {
+			v.add(fmt.Sprintf("devices[%d].modbus", i), "%v", err)
+			continue
+		}
 		d.Modbus.RegisterMap = m
 	}
+	c.loadFloorPlans(v)
 	if c.SecretsFile != "" {
 		s, err := LoadSecrets(c.Resolve(c.SecretsFile))
 		if err != nil {
@@ -709,14 +984,88 @@ func (c *Config) loadExternal() error {
 			c.Secrets = *s
 		}
 	}
+	need := func(at, name string) {
+		if name == "" {
+			return
+		}
+		if _, ok := c.Secrets.Values[name]; !ok {
+			v.add(at, "secret %q is not in the secrets file", name)
+		}
+	}
+	// RFC 3414 section 11.2: SNMPv3 passphrases have at least 8
+	// characters; net-snmp and most managers refuse shorter ones.
+	pass := func(at, name string) {
+		need(at, name)
+		if val, ok := c.Secrets.Values[name]; ok && len(val) < 8 {
+			v.add(at, "secret %q is shorter than 8 characters, the SNMPv3 minimum", name)
+		}
+	}
+	user := func(at string, u *SNMPUser) {
+		if u == nil {
+			return
+		}
+		pass(at+".auth_secret", u.AuthSecret)
+		if u.Priv != "none" {
+			pass(at+".priv_secret", u.PrivSecret)
+		}
+	}
 	for i := range c.Devices {
 		d := &c.Devices[i]
-		if d.IonLAN != nil && d.IonLAN.PasscodeSecret != "" {
-			if _, ok := c.Secrets.Values[d.IonLAN.PasscodeSecret]; !ok {
-				v.add(fmt.Sprintf("devices[%d].ionlan.passcode_secret", i), "secret %q is not in the secrets file", d.IonLAN.PasscodeSecret)
+		p := fmt.Sprintf("devices[%d]", i)
+		if d.IonLAN != nil {
+			need(p+".ionlan.passcode_secret", d.IonLAN.PasscodeSecret)
+		}
+		if d.SNMP != nil {
+			need(p+".snmp.community_secret", d.SNMP.CommunitySecret)
+			user(p+".snmp.user", d.SNMP.User)
+		}
+		if d.EVCC != nil {
+			need(p+".evcc.token_secret", d.EVCC.TokenSecret)
+		}
+		if d.OCPP != nil {
+			need(p+".ocpp.password_secret", d.OCPP.PasswordSecret)
+		}
+	}
+	if n := c.Notifications; n != nil {
+		for i := range n.Channels {
+			ch := &n.Channels[i]
+			p := fmt.Sprintf("notifications.channels[%d]", i)
+			switch {
+			case ch.Email != nil:
+				need(p+".email.password_secret", ch.Email.PasswordSecret)
+			case ch.SMS != nil:
+				for h, s := range ch.SMS.HeaderSecrets {
+					need(p+".sms.header_secrets."+h, s)
+				}
+			case ch.Webhook != nil:
+				need(p+".webhook.signing_secret", ch.Webhook.SigningSecret)
+				for h, s := range ch.Webhook.HeaderSecrets {
+					need(p+".webhook.header_secrets."+h, s)
+				}
+			case ch.SNMPTrap != nil:
+				need(p+".snmp_trap.community_secret", ch.SNMPTrap.CommunitySecret)
+				user(p+".snmp_trap.user", ch.SNMPTrap.User)
 			}
 		}
 	}
+	if c.SNMP != nil {
+		for _, l := range []struct {
+			at    string
+			comms []string
+			users []SNMPUser
+		}{
+			{"snmp.agent", agentComms(c.SNMP.Agent), agentUsers(c.SNMP.Agent)},
+			{"snmp.traps", trapComms(c.SNMP.Traps), trapUsers(c.SNMP.Traps)},
+		} {
+			for i, name := range l.comms {
+				need(fmt.Sprintf("%s.community_secrets[%d]", l.at, i), name)
+			}
+			for i := range l.users {
+				user(fmt.Sprintf("%s.users[%d]", l.at, i), &l.users[i])
+			}
+		}
+	}
+	need("audit.key_secret", c.Audit.KeySecret)
 	return v.err()
 }
 

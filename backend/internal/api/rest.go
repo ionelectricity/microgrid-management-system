@@ -55,6 +55,28 @@ func (srv *Server) routes() {
 
 	srv.route("GET /api/v1/dc", v, srv.dc)
 	srv.route("GET /api/v1/env", v, srv.env)
+	srv.route("GET /api/v1/energy", v, srv.energyGet)
+	srv.route("GET /api/v1/energy.csv", v, srv.energyCSV)
+	srv.route("GET /api/v1/energy/meters", v, srv.energyMeters)
+	srv.route("GET /api/v1/tariffs", v, srv.tariffs)
+	srv.route("GET /api/v1/plans", v, srv.plans)
+	srv.route("GET /api/v1/circuits", v, srv.circuits)
+	srv.route("GET /api/v1/floorplans", v, srv.listFloorPlans)
+	srv.route("GET /api/v1/floorplans/{id}/image", v, srv.floorPlanImage)
+	srv.route("GET /api/v1/reports", v, srv.reports)
+	srv.route("GET /api/v1/reports/site.pdf", v, srv.sitePDF)
+	srv.route("GET /api/v1/reports/archive/{name}", v, srv.archivedReport)
+	srv.route("POST /api/v1/reports/{id}/run", auth.RoleMaintenance, srv.runReport)
+	srv.route("POST /api/v1/circuits/{id}/limits", op, srv.circuitLimits)
+
+	srv.route("GET /api/v1/notifications", v, srv.notificationLog)
+	srv.route("GET /api/v1/notifications/status", v, srv.notificationStatus)
+	srv.route("POST /api/v1/notifications/test", adm, srv.notificationTest)
+	srv.route("GET /api/v1/schedules", v, srv.schedules)
+	srv.route("GET /api/v1/timers", v, srv.timers)
+	srv.route("GET /api/v1/audit", v, srv.auditHead)
+	srv.route("GET /api/v1/audit/verify", auth.RoleMaintenance, srv.auditVerify)
+	srv.route("GET /api/v1/system", v, srv.system)
 
 	srv.route("POST /api/v1/rpc", v, srv.rpcHTTP)
 	srv.mux.HandleFunc("GET /api/v1/ws", srv.ws)
@@ -255,6 +277,15 @@ type SiteInfo struct {
 	AlarmRules []alarm.Rule        `json:"alarmRules"`
 	Retention  map[string]string   `json:"retention"`
 	Sectors    []map[string]string `json:"sectors,omitempty"`
+	// Apps are the web applications this server serves, for links
+	// between them.
+	Apps []WebApp `json:"apps"`
+}
+
+// WebApp is a served web application.
+type WebApp struct {
+	App  string `json:"app"`
+	Path string `json:"path"`
 }
 
 func (srv *Server) siteInfo() SiteInfo {
@@ -266,9 +297,17 @@ func (srv *Server) siteInfo() SiteInfo {
 	ret := srv.s.Config.Storage.Retention
 	info := SiteInfo{
 		Site: srv.s.Config.Site, Version: srv.s.Version, ServerTime: time.Now().UTC(),
-		Modules:   map[string]bool{"dcgrid": srv.s.DC != nil, "envmon": srv.s.Env != nil},
+		Modules: map[string]bool{"dcgrid": srv.s.DC != nil, "envmon": srv.s.Env != nil,
+			"notifications": srv.s.Config.Notifications != nil && len(srv.s.Config.Notifications.Channels) > 0,
+			"snmpAgent":     srv.s.SNMPAgent != nil, "snmpTraps": srv.s.Traps != nil,
+			"sntpServer": srv.s.SNTPServer != nil, "sntpMonitor": srv.s.ClockMonitor != nil,
+			"timers": len(srv.s.Config.Timers) > 0, "alarmSchedules": len(srv.s.Config.AlarmSchedules) > 0},
 		Simulated: sim, Roles: auth.Roles, Devices: devs, Points: srv.s.Hub.AllMeta(), AlarmRules: srv.s.Alarms.Rules(),
 		Retention: map[string]string{"raw": ret.Raw.String(), "minute": ret.Minute.String(), "events": ret.Events.String()},
+		Apps:      []WebApp{},
+	}
+	for _, m := range srv.s.Config.Server.Web {
+		info.Apps = append(info.Apps, WebApp{App: m.AppName(), Path: m.Path})
 	}
 	if srv.s.Config.DCGrid != nil {
 		for _, s := range srv.s.Config.DCGrid.Sectors {
@@ -339,19 +378,22 @@ func parseTime(s string, def time.Time) (time.Time, error) {
 	if s == "" {
 		return def, nil
 	}
-	if strings.HasPrefix(s, "-") {
+	if strings.HasPrefix(s, "-") || strings.HasPrefix(s, "+") {
 		d, err := config.ParseDuration(s[1:])
 		if err != nil {
 			return time.Time{}, err
 		}
-		return time.Now().Add(-d), nil
+		if s[0] == '-' {
+			d = -d
+		}
+		return time.Now().Add(d), nil
 	}
 	if ms, err := strconv.ParseInt(s, 10, 64); err == nil {
 		return time.UnixMilli(ms), nil
 	}
 	t, err := time.Parse(time.RFC3339Nano, s)
 	if err != nil {
-		return time.Time{}, fmt.Errorf("%q is not RFC 3339, Unix milliseconds, or an offset such as -1h", s)
+		return time.Time{}, fmt.Errorf("%q is not RFC 3339, Unix milliseconds, or an offset such as -1h or +6h", s)
 	}
 	return t, nil
 }
@@ -506,7 +548,7 @@ func (srv *Server) events(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	list, err := srv.s.Journal.List(r.Context(), journal.Filter{From: from, To: to, Kinds: splitList(r.URL.Query().Get("kind")),
-		Source: r.URL.Query().Get("source"), Limit: limit, Before: before})
+		Source: r.URL.Query().Get("source"), Actor: r.URL.Query().Get("actor"), Limit: limit, Before: before})
 	if err != nil {
 		return err
 	}

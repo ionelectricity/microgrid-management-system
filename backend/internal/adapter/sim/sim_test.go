@@ -91,7 +91,30 @@ func TestDataCenterProfile(t *testing.T) {
 	if !v["zone2.leak"].IsTrue() || v["zone1.leak"].IsTrue() {
 		t.Fatal("the leak must show in zone 2 only")
 	}
-	if len(s.Points()) != 18 {
-		t.Fatalf("2 zones of 8 points and 2 facility points, got %d", len(s.Points()))
+	if len(s.Points()) != 37 {
+		t.Fatalf("2 zones of 9 points, 2 facility points, 11 UPS points and 6 contacts, got %d", len(s.Points()))
+	}
+	// A utility failure puts the UPS on battery and starts the generator.
+	_, _ = s.Execute(context.Background(), adapter.Command{Action: ActionInject, Value: model.String("utility_failure")})
+	v = poll(t, s, c, time.Second)
+	if !v["ups.output.on_battery"].IsTrue() || v["ups.output.source"].Text() != "battery" || v["ups.input.voltage"].Text() != "0" {
+		t.Fatalf("UPS: %v %v", v["ups.output.on_battery"], v["ups.input.voltage"])
+	}
+	for i := 0; i < 12; i++ {
+		v = poll(t, s, c, time.Second)
+	}
+	if !v["io.di2"].IsTrue() {
+		t.Fatal("the generator contact did not close")
+	}
+	if c, _ := v["ups.battery.charge"].Float(); c >= 100 {
+		t.Fatal("the battery does not discharge")
+	}
+	// Outputs follow io.set.
+	res, err := s.Execute(context.Background(), adapter.Command{Action: ActionIOSet, Point: "io.do2", Value: model.Bool(true)})
+	if err != nil || len(res.Expect) != 1 {
+		t.Fatal(err)
+	}
+	if v = poll(t, s, c, time.Second); !v["io.do2"].IsTrue() || v["io.do1"].IsTrue() {
+		t.Fatal("outputs")
 	}
 }

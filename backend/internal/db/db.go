@@ -98,6 +98,28 @@ func (d *DB) Size() int64 {
 	return n
 }
 
+// GetKV reads a value of the key-value table.
+func (d *DB) GetKV(ctx context.Context, k string) (string, bool, error) {
+	var v string
+	err := d.R.QueryRowContext(ctx, `SELECT v FROM kv WHERE k = ?`, k).Scan(&v)
+	if err == sql.ErrNoRows {
+		return "", false, nil
+	}
+	return v, err == nil, err
+}
+
+// SetKV writes a value of the key-value table.
+func (d *DB) SetKV(ctx context.Context, k, v string) error {
+	_, err := d.W.ExecContext(ctx, `INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v`, k, v)
+	return err
+}
+
+// SetKVTx writes a value of the key-value table inside a transaction.
+func SetKVTx(ctx context.Context, tx *sql.Tx, k, v string) error {
+	_, err := tx.ExecContext(ctx, `INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v`, k, v)
+	return err
+}
+
 // Millis converts a time to Unix milliseconds for storage.
 func Millis(t time.Time) int64 { return t.UnixMilli() }
 

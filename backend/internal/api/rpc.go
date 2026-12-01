@@ -83,8 +83,64 @@ func (srv *Server) rpcMethods() map[string]rpcMethod {
 		"auth.me": {v, func(c rpcCall) (any, error) {
 			return meResponse{User: c.sess.User, CSRFToken: c.sess.CSRF, ExpiresAt: c.sess.ExpiresAt}, nil
 		}},
-		"site.get":     {v, func(rpcCall) (any, error) { return srv.siteInfo(), nil }},
+		"site.get": {v, func(rpcCall) (any, error) { return srv.siteInfo(), nil }},
+		"notifications.status": {v, func(rpcCall) (any, error) {
+			return NotificationStatus{Channels: srv.s.Notifications.Channels(), Policies: srv.s.Notifications.Policies(),
+				Pending: srv.s.Notifications.Pending(), Schedules: srv.s.Schedules.Status(time.Now())}, nil
+		}},
+		"notifications.test": {auth.RoleAdmin, func(c rpcCall) (any, error) {
+			var p struct {
+				Channel string `json:"channel"`
+			}
+			if err := c.bind(&p); err != nil {
+				return nil, err
+			}
+			return srv.s.Notifications.Test(c.ctx, p.Channel, c.sess.User.Username)
+		}},
+		"audit.head":   {v, func(rpcCall) (any, error) { return srv.s.Journal.Head(), nil }},
+		"audit.verify": {auth.RoleMaintenance, func(c rpcCall) (any, error) { return srv.s.Journal.Verify(c.ctx) }},
+		"timers.list": {v, func(rpcCall) (any, error) {
+			if srv.s.Timers == nil {
+				return []any{}, nil
+			}
+			return srv.s.Timers.List(), nil
+		}},
 		"devices.list": {v, func(rpcCall) (any, error) { return srv.s.Collector.Health(), nil }},
+		"energy.query": {v, func(c rpcCall) (any, error) {
+			var p energyParams
+			if err := c.bind(&p); err != nil {
+				return nil, err
+			}
+			return srv.energyQuery(c.ctx, p)
+		}},
+		"tariffs.get": {v, func(c rpcCall) (any, error) {
+			var p rangeParams
+			if err := c.bind(&p); err != nil {
+				return nil, err
+			}
+			return srv.tariffsInfo(p.From, p.To)
+		}},
+		"circuits.list":   {v, func(rpcCall) (any, error) { return srv.s.Circuits.List(), nil }},
+		"floorplans.list": {v, func(rpcCall) (any, error) { return srv.floorPlans(), nil }},
+		"reports.list": {v, func(c rpcCall) (any, error) {
+			files, err := srv.s.Reports.Archive()
+			if err != nil {
+				return nil, err
+			}
+			return map[string]any{"schedules": srv.s.Reports.Schedules(c.ctx), "archive": files}, nil
+		}},
+		"plans.list": {v, func(rpcCall) (any, error) {
+			if srv.s.Plans == nil {
+				return []any{}, nil
+			}
+			return srv.s.Plans.List(), nil
+		}},
+		"energy.meters": {v, func(rpcCall) (any, error) {
+			if srv.s.Energy == nil {
+				return []any{}, nil
+			}
+			return srv.s.Energy.Meters(), nil
+		}},
 		"points.get": {v, func(c rpcCall) (any, error) {
 			var p struct {
 				Keys   []string `json:"keys"`

@@ -15,7 +15,9 @@ ExecStart=/usr/local/bin/dc-ems run --config /etc/dc-ems/config.yaml
 # A reload validates the new configuration and restarts in place; an
 # invalid configuration is logged and the old one keeps running.
 ExecReload=/bin/kill -HUP $MAINPID
-Restart=on-failure
+# Restart after any exit. A restart after a crash or a power cut raises
+# the ems-restart alarm, which says when the service was last alive.
+Restart=always
 RestartSec=2s
 TimeoutStopSec=8s
 
@@ -29,8 +31,11 @@ Environment=GOMEMLIMIT=200MiB
 
 # Hardening.
 NoNewPrivileges=yes
-CapabilityBoundingSet=
-AmbientCapabilities=
+# Binding the SNMP (161, 162) and SNTP (123) ports needs this one
+# capability. If the configuration uses none of them, empty the bounding
+# set (CapabilityBoundingSet=) and drop AmbientCapabilities.
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+AmbientCapabilities=CAP_NET_BIND_SERVICE
 ProtectSystem=strict
 ReadWritePaths=/var/lib/dc-ems
 ProtectHome=yes
@@ -39,7 +44,9 @@ ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectKernelLogs=yes
 ProtectControlGroups=yes
-ProtectClock=yes
+# No ProtectClock: dc-ems reads the kernel's clock state with adjtimex (read
+# only) for its clock alarm and the SNTP server. Without CAP_SYS_TIME it
+# cannot change the clock.
 ProtectHostname=yes
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
 RestrictNamespaces=yes
@@ -48,7 +55,7 @@ RestrictSUIDSGID=yes
 LockPersonality=yes
 MemoryDenyWriteExecute=yes
 SystemCallArchitectures=native
-SystemCallFilter=@system-service
+SystemCallFilter=@system-service adjtimex
 UMask=0027
 
 [Install]

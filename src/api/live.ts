@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Alarm, DeviceHealth, PointState } from './types'
+import type { Alarm, DCView, DeviceHealth, PointState } from './types'
 
 // Live data from the backend's WebSocket: a snapshot on connect, then
 // deltas. The connection reconnects with back-off and gets a fresh
@@ -12,6 +12,8 @@ interface LiveState {
   points: Record<string, PointState | undefined>
   alarms: Alarm[]
   devices: DeviceHealth[]
+  // The DC microgrid view, when the backend has the dcgrid module.
+  dc?: DCView
 }
 
 export const useLive = create<LiveState>()(() => ({
@@ -27,11 +29,13 @@ type Message =
       points: PointState[]
       alarms: { alarms: Alarm[] }
       devices: DeviceHealth[]
+      dc?: DCView
     }
   | { type: 'delta'; points: PointState[] }
   | { type: 'alarms'; alarms: Alarm[] }
   | { type: 'devices'; devices: DeviceHealth[] }
-  | { type: 'hello' | 'event' | 'dc' | 'pong' }
+  | { type: 'dc'; dc: DCView }
+  | { type: 'hello' | 'event' | 'pong' }
 
 function byKey(points: PointState[]) {
   const out: Record<string, PointState> = {}
@@ -46,7 +50,11 @@ function handle(msg: Message) {
         points: byKey(msg.points),
         alarms: msg.alarms.alarms,
         devices: msg.devices,
+        dc: msg.dc,
       })
+      break
+    case 'dc':
+      useLive.setState({ dc: msg.dc })
       break
     case 'delta':
       useLive.setState((s) => ({
